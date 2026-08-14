@@ -295,7 +295,7 @@ const About = () => {
               <ContactItem variants={itemVariants}>
                 <FiDownload /> 
                 <a 
-                  href="/assets/Resume.pdf" 
+                  href="/assets/Hesam Javadi Resume.pdf" 
                   target="_blank" 
                   rel="noopener noreferrer"
                   download
