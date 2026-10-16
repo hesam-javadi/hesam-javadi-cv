@@ -1,0 +1,223 @@
+/* Academy: a page torn from a spiral notebook. */
+.root {
+  --sheet: #fffefa;
+  --ballpoint: #2d4fbf;
+  --margin-red: #e5534b;
+  --pencil: #ffd34d;
+  --rule-color: #b8cdec;
+  --rule: 28px;
+  --tilt: 0.8deg;
+
+  justify-self: end;
+  align-self: start;
+  width: min(480px, 100%);
+  /* He is framed on the other side of the screen, so the panel may use the full height. */
+  max-height: 100%;
+  box-sizing: border-box;
+  display: grid;
+  transform: rotate(var(--tilt));
+  transform-origin: 30% 0;
+
+  visibility: visible;
+  opacity: 1;
+  transition:
+    opacity 0.4s var(--ease-out),
+    transform 0.5s var(--ease-out),
+    visibility 0s linear 0s;
+}
+
+[data-visible='false'] > .root {
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(48px, -18px) rotate(4deg);
+  transition:
+    opacity 0.35s var(--ease-out),
+    transform 0.45s var(--ease-out),
+    visibility 0s linear 0.45s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-visible='true'] > .root {
+    animation: flutter 0.7s var(--ease-out) both;
+  }
+}
+
+/* The page drops in and settles like paper catching air. */
+@keyframes flutter {
+  0% { opacity: 0; transform: translateY(36px) rotate(-4deg); }
+  45% { opacity: 1; transform: translateY(-4px) rotate(2deg); }
+  72% { transform: translateY(2px) rotate(0deg); }
+  100% { opacity: 1; transform: translateY(0) rotate(var(--tilt)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root,
+  [data-visible='false'] > .root {
+    transform: rotate(var(--tilt));
+    transition:
+      opacity 0.3s linear,
+      visibility 0s linear 0.3s;
+  }
+  [data-visible='true'] > .root {
+    transition: opacity 0.3s linear, visibility 0s linear 0s;
+  }
+}
+
+/* The sheet: ruled lines, a red margin, and spiral holes along a torn edge. */
+.page {
+  position: relative;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: 18px 22px 22px 66px;
+  color: var(--ink);
+  background-color: var(--sheet);
+  background-image:
+    linear-gradient(to right, transparent 50px, var(--margin-red) 50px, var(--margin-red) 52px, transparent 52px),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--rule) - 1px),
+      var(--rule-color) calc(var(--rule) - 1px),
+      var(--rule-color) var(--rule)
+    );
+  background-attachment: local;
+  background-position: 0 0, 0 18px;
+  border: var(--line) solid var(--ink);
+  border-left-width: 0;
+  border-radius: 0 var(--radius-m) var(--radius-m) 0;
+  /* Torn perforated edge: a zigzag mask down the left side. */
+  --tear: conic-gradient(from 45deg at left, #000 90deg, transparent 0) 0 0 / 8px 12px repeat-y,
+    linear-gradient(#000, #000) 8px 0 / calc(100% - 8px) 100% no-repeat;
+  -webkit-mask: var(--tear);
+  mask: var(--tear);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: var(--rule);
+}
+
+/* Spiral holes punched along the torn edge. */
+.page::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 16px;
+  width: 16px;
+  background: radial-gradient(circle at 50% 50%, var(--ink) 0 5px, transparent 5.5px) 0 0 / 16px var(--rule) repeat-y;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: var(--step-3);
+  font-weight: 700;
+  line-height: calc(var(--rule) * 2);
+  color: var(--ink);
+}
+
+.cap {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  width: 92px;
+  height: auto;
+  rotate: 8deg;
+  fill: none;
+  stroke: var(--ballpoint);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cap text {
+  fill: var(--ballpoint);
+  stroke: none;
+  font-family: var(--font-hand);
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--rule);
+}
+
+.entry {
+  --p: clamp(0, (var(--local, 0) - var(--at, 0)) * 1000, 1);
+  opacity: var(--p);
+  transition: --p 0.9s var(--ease-out);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .entry {
+    opacity: 1;
+    clip-path: inset(-4px calc((1 - var(--p)) * 100%) -4px -4px);
+  }
+}
+
+.entry p {
+  margin: 0;
+}
+
+.institution {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: var(--step-1);
+  font-weight: 700;
+  line-height: var(--rule);
+  color: var(--ink);
+}
+
+.degree {
+  color: var(--ink-soft);
+}
+
+.period,
+.location {
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-hand);
+  font-size: var(--step-1);
+  font-weight: 600;
+  color: var(--ballpoint);
+}
+
+.star {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  rotate: -10deg;
+  fill: var(--pencil);
+  stroke: var(--ink);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+  .root {
+    --tilt: 0deg;
+    justify-self: stretch;
+    align-self: end;
+    width: 100%;
+    max-height: 46svh;
+  }
+
+  .page {
+    padding: 14px 16px 16px 58px;
+  }
+
+  .cap {
+    width: 72px;
+  }
+}

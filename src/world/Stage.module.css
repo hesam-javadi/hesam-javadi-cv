@@ -1,0 +1,12 @@
+.stage {
+  --sky-top: #f7f8fa;
+  --sky-bottom: #eef3fa;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, var(--sky-top), var(--sky-bottom));
+}
+
+.stage canvas {
+  touch-action: pan-y;
+}

@@ -21,7 +21,11 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
       'react-refresh/only-export-components': [
         'warn',
-        { allowConstantExport: true },
+        {
+          allowConstantExport: true,
+          // Small math helpers shared by the 3D zone kit.
+          allowExportNames: ['progressOf', 'lerp', 'clamp01', 'range', 'smooth'],
+        },
       ],
     },
   },

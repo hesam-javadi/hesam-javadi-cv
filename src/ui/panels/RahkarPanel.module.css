@@ -1,0 +1,340 @@
+/* Rahkar Mofid Pardaz: a shipping label slapped on a kraft cardboard box. */
+.root {
+  --kraft: #c89b6a;
+  --kraft-dark: #b4864f;
+  --orange: #ff8a1f;
+  --sheet: #1e8e5a;
+  --tape: rgba(240, 226, 196, 0.82);
+
+  justify-self: start;
+  align-self: start;
+  width: min(100%, 500px);
+  /* He is framed on the other side of the screen, so the panel may use the full height. */
+  max-height: 100%;
+  overflow: hidden auto;
+  box-sizing: border-box;
+  padding: 26px 22px 22px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius-s);
+  background-color: var(--kraft);
+  /* Corrugation: fine vertical flutes. */
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.06) 0 2px,
+      transparent 2px 7px,
+      rgba(255, 255, 255, 0.06) 7px 8px,
+      transparent 8px 9px
+    );
+  font-family: var(--font-body);
+  color: var(--ink-soft);
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.3s var(--ease-out),
+    visibility 0s linear 0s;
+}
+
+[data-visible='false'] > .root {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.3s var(--ease-out) 0.1s,
+    visibility 0s linear 0.45s;
+}
+
+/* The label sticker */
+.label {
+  position: relative;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 18px 18px 16px;
+  background: var(--paper);
+  border: var(--line) solid var(--ink);
+  border-radius: 6px;
+  transform: translateY(0) rotate(-1.5deg) scale(1);
+  transition:
+    transform 0.5s var(--ease-spring),
+    opacity 0.2s var(--ease-out);
+}
+
+[data-visible='false'] > .root .label {
+  opacity: 0;
+  transform: translateY(-28px) rotate(-6deg) scale(1.04);
+  transition:
+    transform 0.3s var(--ease-out),
+    opacity 0.25s var(--ease-out);
+}
+
+.tape {
+  position: absolute;
+  top: -12px;
+  width: 64px;
+  height: 22px;
+  background: var(--tape);
+  border-left: 1px dashed rgba(0, 0, 0, 0.15);
+  border-right: 1px dashed rgba(0, 0, 0, 0.15);
+  opacity: 1;
+  transition:
+    opacity 0.2s var(--ease-out) 0.35s,
+    transform 0.3s var(--ease-spring) 0.35s;
+}
+
+.tapeLeft {
+  left: -16px;
+  transform: rotate(-32deg);
+}
+
+.tapeRight {
+  right: -16px;
+  transform: rotate(28deg);
+}
+
+[data-visible='false'] > .root .tape {
+  opacity: 0;
+  transition: opacity 0.15s linear;
+}
+
+[data-visible='false'] > .root .tapeLeft {
+  transform: rotate(-32deg) scale(0.7);
+}
+
+[data-visible='false'] > .root .tapeRight {
+  transform: rotate(28deg) scale(0.7);
+}
+
+.stamp {
+  position: absolute;
+  top: 54px;
+  right: 14px;
+  padding: 2px 10px;
+  border: 3px solid var(--orange);
+  border-radius: 6px;
+  color: var(--orange);
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 800;
+  line-height: 1.1;
+  transform: rotate(-14deg);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.address {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.block {
+  display: grid;
+  gap: 2px;
+}
+
+.small {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  line-height: 1.05;
+  color: var(--ink);
+  padding-right: 110px;
+}
+
+.role {
+  margin: 0;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.line {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+}
+
+.address + .small {
+  margin-top: 12px;
+}
+
+/* Packing checklist */
+.checklist {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 10px;
+  align-items: start;
+  font-size: var(--step--1);
+  line-height: 1.45;
+}
+
+.box {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  box-sizing: border-box;
+}
+
+.box::after {
+  --p: clamp(0, (var(--local, 1) - var(--at, 0)) * 1000, 1);
+  transition: --p 0.4s var(--ease-spring);
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: -4px;
+  width: 6px;
+  height: 12px;
+  border: solid var(--sheet);
+  border-width: 0 3px 3px 0;
+  opacity: var(--p);
+  transform: rotate(45deg) scale(calc(0.4 + var(--p) * 0.6));
+  transform-origin: 50% 100%;
+}
+
+/* Barcode and tag */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 2px dashed var(--ink);
+}
+
+.barcode {
+  width: 132px;
+  height: 34px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      var(--ink) 0 2px,
+      transparent 2px 4px,
+      var(--ink) 4px 5px,
+      transparent 5px 8px,
+      var(--ink) 8px 11px,
+      transparent 11px 12px,
+      var(--ink) 12px 13px,
+      transparent 13px 16px
+    );
+}
+
+.tag {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 22px;
+  color: var(--ink);
+  font-size: var(--step--1);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.tag::before,
+.tag::after {
+  content: '';
+  position: absolute;
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%);
+}
+
+.tag::before {
+  inset: 0;
+  z-index: -2;
+  background: var(--ink);
+}
+
+.tag::after {
+  inset: var(--line);
+  z-index: -1;
+  background: var(--orange);
+  transition: background-color 0.15s var(--ease-out);
+}
+
+.tag:hover::after {
+  background: var(--sun);
+}
+
+.hole {
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--kraft);
+  flex: none;
+}
+
+@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+  .root {
+    justify-self: stretch;
+    align-self: end;
+    width: 100%;
+    max-height: 46svh;
+    padding: 20px 14px 14px;
+  }
+
+  .title {
+    font-size: var(--step-1);
+    padding-right: 90px;
+  }
+
+  .tapeLeft {
+    left: -8px;
+  }
+
+  .tapeRight {
+    right: -8px;
+  }
+
+  .stamp {
+    top: 44px;
+    font-size: var(--step-0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .label,
+  [data-visible='false'] > .root .label {
+    transform: rotate(-1.5deg);
+    transition: opacity 0.3s linear;
+  }
+
+  .tape,
+  [data-visible='false'] > .root .tape {
+    transition: opacity 0.3s linear;
+  }
+
+  [data-visible='false'] > .root .tapeLeft,
+  .tapeLeft {
+    transform: rotate(-32deg);
+  }
+
+  [data-visible='false'] > .root .tapeRight,
+  .tapeRight {
+    transform: rotate(28deg);
+  }
+
+  .box::after {
+    transform: rotate(45deg);
+  }
+}

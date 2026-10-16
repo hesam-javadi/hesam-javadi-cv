@@ -1,0 +1,363 @@
+/* Kasbotech: a trading terminal order ticket window. */
+.root {
+  --up: #16c784;
+  --down: #ea3943;
+  --grid: #e2e7ee;
+  --body: #f4f6f9;
+
+  justify-self: end;
+  align-self: start;
+  width: min(100%, 500px);
+  /* He is framed on the other side of the screen, so the panel may use the full height. */
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--body);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius-m);
+  box-shadow: 6px 6px 0 var(--ink);
+  color: var(--ink-soft);
+  font-family: var(--font-body);
+  transform-origin: 100% 0;
+  opacity: 1;
+  transform: scale(1);
+  visibility: visible;
+  transition:
+    opacity 0.3s var(--ease-out),
+    transform 0.55s var(--ease-spring),
+    visibility 0s linear 0s;
+}
+
+[data-visible='false'] > .root {
+  opacity: 0;
+  transform: scale(0.88);
+  visibility: hidden;
+  transition:
+    opacity 0.25s var(--ease-out),
+    transform 0.3s var(--ease-out),
+    visibility 0s linear 0.45s;
+}
+
+/* Title bar */
+.titleBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  flex: none;
+}
+
+.dots {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.dots i:nth-child(1) {
+  background: var(--down);
+}
+
+.dots i:nth-child(2) {
+  background: var(--sun);
+}
+
+.dots i:nth-child(3) {
+  background: var(--up);
+}
+
+.product {
+  font-weight: 700;
+}
+
+.titleCompany {
+  margin-left: auto;
+  opacity: 0.75;
+}
+
+/* Ticker tape */
+.ticker {
+  overflow: hidden;
+  border-bottom: var(--line) solid var(--ink);
+  background: var(--paper);
+  flex: none;
+}
+
+.tape {
+  display: flex;
+  width: max-content;
+  animation: tape 16s linear infinite;
+}
+
+.token {
+  padding: 5px 16px;
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  white-space: nowrap;
+  color: var(--ink);
+  border-right: 1px solid var(--grid);
+}
+
+.up {
+  color: var(--up);
+}
+
+.down {
+  color: var(--down);
+}
+
+@keyframes tape {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Body */
+.body {
+  padding: 16px 18px 6px;
+  overflow: hidden auto;
+  min-height: 0;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  line-height: 1.05;
+  color: var(--ink);
+}
+
+.meta {
+  margin: 6px 0 0;
+  font-size: var(--step--1);
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.period {
+  font-family: var(--font-mono);
+  color: var(--ink-soft);
+}
+
+.spark {
+  flex: none;
+  width: 96px;
+  height: 32px;
+  margin-top: 4px;
+  padding: 4px;
+  box-sizing: content-box;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-s);
+  overflow: visible;
+}
+
+.sparkLine {
+  fill: none;
+  stroke: var(--grid);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.candleUp line,
+.candleDown line {
+  stroke-width: 1.2;
+}
+
+.candleUp line {
+  stroke: var(--up);
+}
+
+.candleUp rect {
+  fill: var(--up);
+}
+
+.candleDown line {
+  stroke: var(--down);
+}
+
+.candleDown rect {
+  fill: var(--down);
+}
+
+.ordersLabel {
+  margin: 14px 0 6px;
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.orders {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-s);
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.order {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 10px;
+  padding: 8px 10px;
+  font-size: var(--step--1);
+  line-height: 1.4;
+  border-top: 1px solid var(--grid);
+  --p: clamp(0, (var(--local, 1) - var(--at, 0)) * 1000, 1);
+  opacity: var(--p);
+  transform: translateX(calc((1 - var(--p)) * 12px));
+  transition: --p 0.35s var(--ease-out);
+}
+
+.order:first-child {
+  border-top: 0;
+}
+
+.buy {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--up);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.orderText {
+  color: var(--ink-soft);
+}
+
+.filled {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.check {
+  width: 5px;
+  height: 9px;
+  margin: 0 3px 3px 2px;
+  border: solid var(--up);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* Footer */
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 18px 16px;
+  flex: none;
+}
+
+.button {
+  display: inline-block;
+  padding: 6px 14px;
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    background-color 0.15s var(--ease-out),
+    color 0.15s var(--ease-out);
+}
+
+.button:hover {
+  background: var(--ink);
+  color: var(--up);
+}
+
+@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+  .root {
+    justify-self: stretch;
+    align-self: end;
+    width: 100%;
+    max-height: 46svh;
+    overflow: hidden auto;
+    transform-origin: 50% 100%;
+  }
+
+  /* The whole window scrolls here, so the body keeps its full height instead of shrinking
+     under the footer. */
+  .body {
+    flex: none;
+    overflow: visible;
+  }
+
+  .title {
+    font-size: var(--step-1);
+  }
+
+  .order {
+    grid-template-columns: auto 1fr;
+  }
+
+  .filled {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 400px) {
+  .spark {
+    display: none;
+  }
+
+  .titleCompany {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root,
+  [data-visible='false'] > .root {
+    transform: none;
+    transition:
+      opacity 0.3s linear,
+      visibility 0s linear 0s;
+  }
+
+  [data-visible='false'] > .root {
+    transition:
+      opacity 0.3s linear,
+      visibility 0s linear 0.3s;
+  }
+
+  .tape {
+    animation-play-state: paused;
+  }
+
+  .order {
+    transform: none;
+  }
+}

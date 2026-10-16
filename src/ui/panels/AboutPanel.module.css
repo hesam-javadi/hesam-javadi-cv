@@ -1,0 +1,367 @@
+/* About: the first platformer level ("spawn"). Soft white rounded blocks with
+   denim trims. The character speaks from a comic bubble that tracks his head;
+   a character-select player card sits top-left, opposite the bubble's usual side. */
+
+article.root {
+  --block: var(--paper);
+  --trim: var(--denim);
+  --trim-soft: var(--denim-mist);
+
+  align-self: stretch;
+  justify-self: stretch;
+  display: grid;
+  align-items: start;
+  justify-items: start;
+  min-width: 0;
+  /* The root fills the stage; only the bubble and card catch the pointer. */
+  pointer-events: none;
+  visibility: visible;
+  transition: visibility 0s linear 0s;
+}
+
+[data-visible='false'] > article.root {
+  visibility: hidden;
+  transition: visibility 0s linear 0.45s;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Speech bubble ---------- */
+
+.bubble {
+  --bx: var(--gutter);
+  --by: 110px;
+  --tx: 40px;
+
+  position: fixed;
+  left: 0;
+  top: 0;
+  translate: var(--bx) var(--by);
+  z-index: 2;
+  width: max-content;
+  max-width: min(400px, calc(100vw - 32px));
+  max-height: calc(100svh - 128px);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: 20px 24px 18px;
+  background: var(--block);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius-l);
+  box-shadow: 0 6px 0 var(--trim);
+  pointer-events: auto;
+
+  transform-origin: var(--tx) 100%;
+  opacity: 1;
+  scale: 1;
+  transition:
+    opacity 0.3s var(--ease-out),
+    scale 0.55s var(--ease-spring);
+}
+
+/* The tail overflows the box, so keep it visible when tracking. */
+.bubble[data-tracking='true'] {
+  overflow: visible;
+  max-height: none;
+}
+
+.bubble[data-side='left'] {
+  transform-origin: var(--tx) 100%;
+}
+
+.bubble[data-tracking='false'] {
+  transform-origin: 0 0;
+}
+
+[data-visible='false'] > article.root .bubble {
+  opacity: 0;
+  scale: 0.6;
+  transition:
+    opacity 0.25s var(--ease-out),
+    scale 0.35s var(--ease-out);
+}
+
+.bio {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+.more {
+  margin-top: 12px;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-body);
+  font-size: var(--step--1);
+  font-weight: 700;
+  color: var(--denim-deep);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.toggle::-webkit-details-marker {
+  display: none;
+}
+
+.toggle:hover {
+  color: var(--ink);
+}
+
+.more[open] .toggle {
+  color: var(--ink-muted);
+}
+
+.summary {
+  margin: 4px 0 0;
+  max-height: 34svh;
+  overflow: hidden auto;
+  font-family: var(--font-body);
+  font-size: var(--step--1);
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+/* Tail: an ink triangle with a white inner triangle that covers the border. */
+.tail {
+  display: none;
+  position: absolute;
+  top: calc(100% - var(--line));
+  left: var(--tx);
+  width: 26px;
+  height: 20px;
+}
+
+.tail::before,
+.tail::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.tail::before {
+  background: var(--ink);
+  clip-path: polygon(6px 0, 26px 0, 0 100%);
+}
+
+.tail::after {
+  background: var(--block);
+  clip-path: polygon(9.5px 0, 22px 0, 4px 13px);
+}
+
+.bubble[data-side='left'] .tail {
+  left: calc(var(--tx) - 26px);
+}
+
+.bubble[data-side='left'] .tail::before {
+  clip-path: polygon(0 0, 20px 0, 100% 100%);
+}
+
+.bubble[data-side='left'] .tail::after {
+  clip-path: polygon(4px 0, 16.5px 0, 22px 13px);
+}
+
+.bubble[data-tracking='true'] .tail {
+  display: block;
+}
+
+/* ---------- Player card ---------- */
+
+.card {
+  width: min(300px, 100%);
+  background: var(--block);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+  pointer-events: auto;
+
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 0.35s var(--ease-out) 0.08s,
+    translate 0.55s var(--ease-spring) 0.08s;
+}
+
+[data-visible='false'] > article.root .card {
+  opacity: 0;
+  translate: -48px 0;
+  transition:
+    opacity 0.25s var(--ease-out),
+    translate 0.35s var(--ease-out);
+}
+
+.band {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--trim);
+  border-bottom: var(--line) solid var(--ink);
+  color: var(--paper);
+}
+
+.name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--step-0);
+  font-weight: 700;
+}
+
+.level {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: var(--step-1);
+  line-height: 1;
+  color: var(--sun);
+}
+
+.stats {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 16px 10px;
+}
+
+.stats > div {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.stats dt {
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+}
+
+.stats dd {
+  margin: 0;
+  font-size: var(--step--1);
+  font-weight: 700;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.xp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 14px;
+}
+
+.xpLabel {
+  font-family: var(--font-display);
+  font-size: var(--step--1);
+  font-weight: 800;
+  color: var(--trim);
+}
+
+.xpTrack {
+  flex: 1;
+  height: 12px;
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+  background: var(--trim-soft);
+  overflow: hidden;
+}
+
+.xpFill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--trim);
+  transform-origin: 0 50%;
+  transform: scaleX(clamp(0.04, var(--local, 0), 1));
+}
+
+/* ---------- Phones: one bottom sheet, static bubble on top ---------- */
+
+@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+  article.root {
+    align-self: end;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    width: 100%;
+    max-height: 46svh;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    pointer-events: auto;
+    padding: 4px 2px 8px;
+  }
+
+  .bubble,
+  .bubble[data-tracking='true'] {
+    position: static;
+    translate: none;
+    width: auto;
+    max-width: none;
+    max-height: none;
+    overflow: visible;
+    transform-origin: 50% 0;
+    padding: 16px 18px 12px;
+  }
+
+  .bubble .tail,
+  .bubble[data-tracking='true'] .tail {
+    display: none;
+  }
+
+  .bio {
+    font-size: var(--step-0);
+  }
+
+  .summary {
+    max-height: none;
+  }
+
+  .card {
+    width: 100%;
+    flex-shrink: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble,
+  .card,
+  [data-visible='false'] > article.root .bubble,
+  [data-visible='false'] > article.root .card {
+    scale: 1;
+    translate: 0 0;
+    transition: opacity 0.3s linear;
+  }
+
+  .bubble {
+    translate: var(--bx) var(--by);
+  }
+
+  [data-visible='false'] > article.root .bubble {
+    translate: var(--bx) var(--by);
+  }
+
+  @media (max-width: 760px), (max-aspect-ratio: 9/10) {
+    .bubble,
+    [data-visible='false'] > article.root .bubble {
+      translate: none;
+    }
+  }
+}

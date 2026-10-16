@@ -1,0 +1,188 @@
+import { useEffect, useRef } from 'react'
+import { resume } from '../../data/resume'
+import { screenHead } from '../../world/shared'
+import { onFrame } from '../../world/conductor/conductor'
+import s from './AboutPanel.module.css'
+
+const MARGIN = 16
+const MIN_TOP = 96
+const OFFSET = 14 // tail tip sits this far above-right (or above-left) of the head
+const TAIL = 18 // tail height below the bubble box
+const TAIL_INSET = 40 // horizontal distance from the bubble edge to the tail tip
+const CARD_GAP = 12 // breathing room kept between the bubble and the player card
+const HEAD_CLEAR = 56 // when there is no room above his head, the bubble moves this far aside
+
+type Side = 'left' | 'right'
+interface Rect {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+/** Layout position in the viewport, ignoring the entrance transforms. */
+function layoutRect(el: HTMLElement, out: Rect) {
+  let x = 0
+  let y = 0
+  for (let n: HTMLElement | null = el; n; n = n.offsetParent as HTMLElement | null) {
+    x += n.offsetLeft
+    y += n.offsetTop
+  }
+  out.x = x
+  out.y = y
+  out.w = el.offsetWidth
+  out.h = el.offsetHeight
+}
+
+export default function AboutPanel() {
+  const bubbleRef = useRef<HTMLDivElement>(null)
+  const cardRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const el = bubbleRef.current
+    const cardEl = cardRef.current
+    if (!el || !cardEl) return
+    const size = { w: el.offsetWidth, h: el.offsetHeight }
+    const card: Rect = { x: 0, y: 0, w: 0, h: 0 }
+    const measure = () => {
+      size.w = el.offsetWidth
+      size.h = el.offsetHeight
+      layoutRect(cardEl, card)
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    ro.observe(cardEl)
+    window.addEventListener('resize', measure)
+
+    let lastTracking = ''
+    let lastSide = ''
+    const stop = onFrame(() => {
+      const tracking = screenHead.visible ? 'true' : 'false'
+      if (tracking !== lastTracking) {
+        el.dataset.tracking = tracking
+        lastTracking = tracking
+      }
+      if (!screenHead.visible) {
+        // Not tracking yet (the 3D scene is still loading): rest beside the player card, not on it.
+        const below = card.y + card.h + CARD_GAP + size.h <= window.innerHeight - MARGIN
+        el.style.setProperty('--bx', `${below ? card.x : card.x + card.w + CARD_GAP}px`)
+        el.style.setProperty('--by', `${below ? card.y + card.h + CARD_GAP : card.y}px`)
+        return
+      }
+
+      const vw = window.innerWidth
+      const vh = window.innerHeight
+      const { x, y } = screenHead
+      const tipY = y - OFFSET
+      const top = Math.min(Math.max(tipY - TAIL - size.h, MIN_TOP), Math.max(MIN_TOP, vh - size.h - MARGIN))
+      // Short screens: the bubble cannot fit above him, so it sits beside his face instead of on it.
+      const blocked = top + size.h > tipY - TAIL
+      const leftFor = (s: Side) => {
+        const tip = s === 'right' ? x + OFFSET : x - OFFSET
+        let left = s === 'right' ? tip - TAIL_INSET : tip + TAIL_INSET - size.w
+        if (blocked) left = s === 'right' ? Math.max(left, x + HEAD_CLEAR) : Math.min(left, x - HEAD_CLEAR - size.w)
+        return Math.min(Math.max(left, MARGIN), Math.max(MARGIN, vw - size.w - MARGIN))
+      }
+      // Overlap area with the player card; on medium screens the bubble would otherwise
+      // cover the card whenever he stands near it.
+      const overlap = (left: number) => {
+        const ox = Math.min(left + size.w, card.x + card.w + CARD_GAP) - Math.max(left, card.x - CARD_GAP)
+        const oy = Math.min(top + size.h, card.y + card.h + CARD_GAP) - Math.max(top, card.y - CARD_GAP)
+        return Math.max(0, ox) * Math.max(0, oy)
+      }
+
+      const preferred: Side = x > vw * 0.55 ? 'left' : 'right'
+      const other: Side = preferred === 'left' ? 'right' : 'left'
+      let side = preferred
+      let left = leftFor(preferred)
+      const clash = overlap(left)
+      if (clash > 0) {
+        const alt = leftFor(other)
+        if (overlap(alt) < clash) {
+          side = other
+          left = alt
+        }
+      }
+      if (side !== lastSide) {
+        el.dataset.side = side
+        lastSide = side
+      }
+
+      const tipX = side === 'right' ? x + OFFSET : x - OFFSET
+      const tailX = Math.min(Math.max(tipX - left, 34), Math.max(34, size.w - 34))
+
+      el.style.setProperty('--hx', `${x.toFixed(1)}px`)
+      el.style.setProperty('--hy', `${y.toFixed(1)}px`)
+      el.style.setProperty('--bx', `${left.toFixed(1)}px`)
+      el.style.setProperty('--by', `${top.toFixed(1)}px`)
+      el.style.setProperty('--tx', `${tailX.toFixed(1)}px`)
+    })
+
+    return () => {
+      stop()
+      ro.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [])
+
+  const current = resume.experiences[0]
+  const quest = current.product ? `${current.product} at ${current.company}` : current.company
+  const stack = resume.skills[0].skills
+    .slice(0, 3)
+    .map((sk) => sk.name)
+    .join(', ')
+
+  return (
+    <article className={s.root} aria-labelledby="about-title">
+      <div ref={bubbleRef} className={s.bubble} data-tracking="false" data-side="right">
+        <h2 id="about-title" className={s.srOnly}>
+          About {resume.firstName}
+        </h2>
+        <p className={s.bio}>{resume.shortBio}</p>
+        <details className={s.more}>
+          <summary className={s.toggle}>Read my full summary</summary>
+          <p className={s.summary} data-native-scroll>
+            {resume.summary}
+          </p>
+        </details>
+        <span className={s.tail} aria-hidden="true" />
+      </div>
+
+      <section ref={cardRef} className={s.card} aria-label="Player card">
+        <header className={s.band}>
+          <p className={s.name}>{resume.name}</p>
+          <p className={s.level}>Player 1</p>
+        </header>
+        <dl className={s.stats}>
+          <div>
+            <dt>Role</dt>
+            <dd>{resume.title}</dd>
+          </div>
+          <div>
+            <dt>Base</dt>
+            <dd>{resume.location}</dd>
+          </div>
+          <div>
+            <dt>Experience</dt>
+            <dd>{`${resume.yearsOfExperience} years`}</dd>
+          </div>
+          <div>
+            <dt>Current quest</dt>
+            <dd>{quest}</dd>
+          </div>
+          <div>
+            <dt>Main stack</dt>
+            <dd>{stack}</dd>
+          </div>
+        </dl>
+        <div className={s.xp} aria-hidden="true">
+          <span className={s.xpLabel}>XP</span>
+          <span className={s.xpTrack}>
+            <span className={s.xpFill} />
+          </span>
+        </div>
+      </section>
+    </article>
+  )
+}

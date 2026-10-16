@@ -1,0 +1,251 @@
+.hero {
+  position: relative;
+}
+
+.sticky {
+  --pull: 0;
+  --gone: 0;
+  /* Fixed rather than sticky so the copy holds still through the whole stretch and snap. */
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  padding: clamp(88px, 13vh, 132px) var(--gutter) clamp(20px, 5vh, 48px);
+  display: grid;
+  grid-template-rows: 1fr auto;
+  pointer-events: none;
+}
+
+.copy {
+  align-self: start;
+  display: grid;
+  gap: 22px;
+  opacity: calc(1 - var(--gone));
+  transform: translateY(calc(var(--gone) * -24px));
+}
+
+.headline {
+  max-width: 22ch;
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  line-height: 1.12;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  font-variation-settings: 'opsz' 48;
+  color: var(--ink-soft);
+}
+
+/* The way in: a big Start button. The journey begins only from here. */
+.start {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  pointer-events: auto;
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 0.3s var(--ease-out),
+    translate 0.3s var(--ease-out);
+}
+
+.sticky[data-started='true'] .start {
+  opacity: 0;
+  translate: 0 -10px;
+  pointer-events: none;
+}
+
+.startButton {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.5em 0.85em 0.56em 1em;
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+  background: var(--sun);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 1.15rem + 1.7vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  box-shadow: 0 6px 0 var(--ink);
+  cursor: pointer;
+  transition:
+    translate 0.12s var(--ease-out),
+    box-shadow 0.12s var(--ease-out);
+}
+
+.startButton:hover {
+  translate: 0 2px;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.startButton:active {
+  translate: 0 6px;
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.startButton:focus-visible {
+  outline: 3px solid var(--denim);
+  outline-offset: 4px;
+}
+
+/* The arrow points the way every few seconds. */
+.startArrow {
+  flex: none;
+  animation: point 2.6s var(--ease-out) infinite;
+}
+
+@keyframes point {
+  0%,
+  64%,
+  100% {
+    translate: 0 0;
+  }
+  76% {
+    translate: 6px 0;
+  }
+  88% {
+    translate: 0 0;
+  }
+}
+
+/* Walking on the title screen shakes the button: this is the way in. */
+.startButton[data-nudge='true'] {
+  animation: nudge 0.5s var(--ease-out);
+}
+
+@keyframes nudge {
+  0%,
+  100% {
+    rotate: 0deg;
+    scale: 1;
+  }
+  20% {
+    rotate: -3deg;
+    scale: 1.05;
+  }
+  45% {
+    rotate: 2.5deg;
+  }
+  70% {
+    rotate: -1.5deg;
+  }
+}
+
+.how {
+  margin: 0;
+  max-width: 44ch;
+  color: var(--ink-muted);
+  font-size: var(--step-0);
+  line-height: 1.7;
+}
+
+/* A keycap, as on the keyboard. */
+.kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.9em;
+  height: 1.6em;
+  padding: 0 0.3em;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--paper);
+  box-shadow: 0 2px 0 var(--ink);
+  color: var(--ink);
+  font-size: 0.9em;
+  vertical-align: -0.2em;
+}
+
+/* The on-screen round button, as it appears once the journey starts. */
+.pad {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75em;
+  height: 1.75em;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.9em;
+  vertical-align: -0.35em;
+}
+
+.howTouch {
+  display: none;
+}
+
+:root[data-touch='true'] .howKeys {
+  display: none;
+}
+
+:root[data-touch='true'] .howTouch {
+  display: inline;
+}
+
+.name {
+  align-self: end;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.22em;
+  white-space: nowrap;
+  font-size: clamp(4rem, 13.4vw, 16rem);
+  line-height: 0.84;
+  letter-spacing: -0.045em;
+  font-weight: 800;
+  font-variation-settings: 'opsz' 96, 'wdth' 100;
+  color: var(--ink);
+  /* The letters squash a little as the character's legs pull down through them. */
+  transform-origin: 0 100%;
+  transform: scaleY(calc(1 - var(--pull) * 0.06));
+  opacity: calc(1 - var(--gone));
+}
+
+.line {
+  position: relative;
+  width: max-content;
+}
+
+/* Where the character's feet stand: on the cap height, over the "ad" of the last name. */
+.stand {
+  position: absolute;
+  left: 57%;
+  top: 0.07em;
+  width: 1px;
+  height: 1px;
+}
+
+.standMobile {
+  display: none;
+  left: auto;
+  right: 0.55em;
+}
+
+@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+  .standMobile {
+    display: block;
+  }
+  .standDesktop {
+    display: none;
+  }
+  .sticky {
+    padding-top: 84px;
+  }
+  .headline {
+    font-size: var(--step-1);
+  }
+  .startButton {
+    font-size: clamp(1.45rem, 1rem + 2.4vw, 2.2rem);
+  }
+  .how {
+    font-size: var(--step--1);
+  }
+  .name {
+    flex-direction: column;
+    gap: 0;
+    font-size: 23vw;
+  }
+  .line:last-child {
+    padding-left: 0.32em;
+  }
+}

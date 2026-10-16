@@ -1,0 +1,202 @@
+// The director turns the story position into a character performance and a
+// camera framing, every frame, as a pure function of the timeline plus a little memory
+// (walk distance and facing). Zones and props read `world` to sync their own animation.
+
+import { Color, Vector3 } from 'three'
+import { conductor } from './conductor/conductor'
+import { resolve, samplePath, zones, type ZoneSpec } from './conductor/timeline'
+import { driver } from './character/driver'
+import { CHARACTER_HEIGHT, GAME_SCALE, HERO_SCALE, cameraTarget, fx, heroAnchor, makeFraming, type Framing } from './framing'
+import { choreographies } from './transitions'
+import { world } from './state'
+import type { TransitionContext } from './transitions/types'
+import { smoothstep } from './transitions/types'
+
+export { world }
+
+const fromFraming = makeFraming()
+const toFraming = makeFraming()
+const start = new Vector3()
+const end = new Vector3()
+const colorA = new Color()
+const colorB = new Color()
+let prevX = Number.NaN
+let stillFor = 0
+
+const ctx: TransitionContext = {
+  spec: null as never,
+  from: zones.hero,
+  to: zones.about,
+  start,
+  end,
+  fromFraming,
+  toFraming,
+  driver,
+  framing: cameraTarget,
+  time: 0,
+}
+
+function isPortrait() {
+  return window.innerWidth / window.innerHeight < 0.9
+}
+
+export function heroFraming(out: Framing) {
+  const zone = zones.hero
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  out.focus.set(zone.origin[0], zone.origin[1], 0)
+  // Phones and portrait tablets use the stacked name, so he takes a share of the height instead.
+  const desiredPx = vw < 760 || isPortrait() ? vh * 0.3 : Math.min(vh * 0.43, vw * 0.36)
+  out.view = (CHARACTER_HEIGHT * HERO_SCALE * vh) / desiredPx
+  if (heroAnchor.ready) {
+    out.ndcX = (heroAnchor.x / vw) * 2 - 1
+    out.ndcY = -((heroAnchor.y / vh) * 2 - 1)
+  } else {
+    out.ndcX = 0.35
+    out.ndcY = -0.25
+  }
+  out.fov = zone.camera.fov
+  out.tilt = 0
+  return out
+}
+
+export function zoneFraming(zone: ZoneSpec, x: number, groundY: number, dir: 1 | -1, out: Framing) {
+  if (zone.id === 'hero') return heroFraming(out)
+  const c = zone.camera
+  const portrait = isPortrait()
+  out.focus.set(x + c.lookAhead * dir, groundY + CHARACTER_HEIGHT * GAME_SCALE * 0.5, 0)
+  out.view = portrait ? c.view * (c.portrait?.zoom ?? 1.35) : c.view
+  out.ndcX = portrait ? 0 : c.ndcX
+  // Portrait: the panel docks over the bottom half, so he stands just above it with headroom
+  // for his jump arcs below the HUD.
+  out.ndcY = portrait ? (c.portrait?.ndcY ?? 0.28) : c.ndcY
+  out.fov = c.fov
+  out.tilt = c.tilt
+  return out
+}
+
+function placeOnPath(zone: ZoneSpec, p: number, out: Vector3) {
+  const s = samplePath(zone, p)
+  return out.set(s.x, s.y, 0)
+}
+
+function resetDriver() {
+  driver.special = null
+  driver.specialWeight = 0
+  driver.legStretch = 1
+  driver.torsoStretch = 1
+  driver.armStretch = 1
+  driver.squash = 1
+  driver.flatten = 0
+  driver.landing = 0
+  driver.arc = -1
+  driver.expression = null
+  driver.interactive = true
+  driver.look = 1
+  driver.snapYaw = false
+  fx.speed = 0
+  fx.dirX = 0
+  fx.dirY = 1
+  world.wing = 0
+}
+
+export function direct(dt: number) {
+  world.time += dt
+  ctx.time = world.time
+  resetDriver()
+  const { segment, local } = resolve(conductor.smooth)
+  world.local = local
+
+  if (segment.kind === 'zone') {
+    const zone = segment.zone
+    world.zoneId = zone.id
+    world.transitionId = null
+    driver.outfit = zone.outfit
+    world.skyTop.set(zone.sky[0])
+    world.skyBottom.set(zone.sky[1])
+    world.light = zone.light ?? 1
+
+    if (zone.id === 'hero') {
+      driver.position.set(zone.origin[0], zone.origin[1], 0)
+      driver.scale = HERO_SCALE
+      driver.yaw = 0.18
+      driver.speed = 0
+      driver.busy = false
+      world.ground = Number.NaN
+      heroFraming(cameraTarget)
+      prevX = Number.NaN
+      return
+    }
+
+    const sample = samplePath(zone, local)
+    driver.position.set(sample.x, sample.y, 0)
+    driver.scale = GAME_SCALE
+    driver.arc = sample.arc
+    driver.landing = sample.landing
+    world.ground = sample.ground
+    if (zone.airPose && (sample.arc >= 0 || sample.glide >= 0)) {
+      // Airborne under a wing: thermal climbs and glides use the harness pose.
+      const t = sample.arc >= 0 ? sample.arc : sample.glide
+      const envelope = Math.min(1, t / 0.12, (1 - t) / 0.1)
+      driver.special = zone.airPose
+      driver.specialWeight = Math.max(0, envelope)
+      driver.arc = -1
+      if (zone.wing) world.wing = Math.max(0, Math.min(1, t / 0.08, (1 - t) / 0.06))
+    }
+
+    // A teleport moves him a long way in one frame; that is not a sprint.
+    const dx = Number.isNaN(prevX) || Math.abs(sample.x - prevX) > 2 ? 0 : sample.x - prevX
+    prevX = sample.x
+    const speed = dt > 0 ? dx / dt : 0
+    driver.speed = speed
+    if (Math.abs(dx) < 1) driver.distance += Math.abs(dx)
+    if (Math.abs(speed) > 0.12) {
+      world.dir = speed > 0 ? 1 : -1
+      stillFor = 0
+    } else {
+      stillFor += dt
+    }
+    driver.busy = Math.abs(speed) > 0.08 || conductor.traveling
+    // Walking: face the travel direction in a 3/4 view. Standing: turn toward the camera.
+    const walkingYaw = world.dir * (Math.PI / 2 - 0.42)
+    const restingYaw = world.dir * 0.5
+    driver.yaw = stillFor > 0.35 && sample.arc < 0 ? restingYaw : walkingYaw
+    if (zone.restPose && local > 0.85 && stillFor > 0.6) {
+      driver.special = zone.restPose
+      driver.specialWeight = Math.min(1, (stillFor - 0.6) * 2)
+      driver.yaw = 0.25
+      driver.expression = 'happy'
+    }
+    // Portrait leaves little headroom above him, so there the camera rides half of each jump arc.
+    const frameY = sample.arc >= 0 && isPortrait() ? (sample.frame + sample.y) / 2 : sample.frame
+    zoneFraming(zone, sample.x, frameY, world.dir, cameraTarget)
+    return
+  }
+
+  // ---- transition ----
+  const spec = segment.transition
+  const from = zones[spec.from]
+  const to = zones[spec.to]
+  world.transitionId = spec.id
+  world.zoneId = local < 0.5 ? from.id : to.id
+  ctx.spec = spec
+  ctx.from = from
+  ctx.to = to
+  if (from.id === 'hero') start.set(from.origin[0], from.origin[1], 0)
+  else placeOnPath(from, 1, start)
+  placeOnPath(to, 0, end)
+  zoneFraming(from, start.x, start.y, 1, fromFraming)
+  zoneFraming(to, end.x, end.y, 1, toFraming)
+  driver.outfit = local < 0.5 ? from.outfit : to.outfit
+  driver.scale = GAME_SCALE
+  driver.speed = 0
+  driver.busy = true
+  world.dir = 1
+  world.ground = Number.NaN
+  const k = smoothstep(local)
+  world.light = (from.light ?? 1) + ((to.light ?? 1) - (from.light ?? 1)) * k
+  world.skyTop.copy(colorA.set(from.sky[0]).lerp(colorB.set(to.sky[0]), k))
+  world.skyBottom.copy(colorA.set(from.sky[1]).lerp(colorB.set(to.sky[1]), k))
+  choreographies[spec.id](local, ctx)
+  prevX = driver.position.x
+}

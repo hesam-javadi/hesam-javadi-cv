@@ -1,0 +1,221 @@
+.hud {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  align-items: center;
+  gap: 18px;
+  padding: 18px var(--gutter);
+  pointer-events: none;
+  --hud-ink: var(--ink);
+  --hud-paper: var(--paper);
+}
+
+.hud > * {
+  pointer-events: auto;
+}
+
+/* The engine room is the one dark zone; the HUD inverts with it. */
+.hud[data-zone='skills'] {
+  --hud-ink: var(--paper);
+  --hud-paper: #1b2333;
+}
+
+.mark {
+  appearance: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: var(--line) solid var(--hud-ink);
+  background: var(--hud-paper);
+  color: var(--hud-ink);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1rem;
+  letter-spacing: -0.04em;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease-spring);
+}
+
+.mark:hover {
+  transform: rotate(-8deg) scale(1.06);
+}
+
+.year {
+  position: relative;
+  overflow: hidden;
+  height: 1.3em;
+  min-width: 3.2ch;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--step-1);
+  font-variant-numeric: tabular-nums;
+  color: var(--hud-ink);
+}
+
+.yearValue {
+  display: block;
+}
+
+.map {
+  justify-self: center;
+}
+
+.map ol {
+  display: flex;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 5px;
+  border: var(--line) solid var(--hud-ink);
+  border-radius: 999px;
+  background: var(--hud-paper);
+}
+
+.map button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--hud-ink);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: var(--step--1);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s var(--ease-out);
+}
+
+.map button:hover {
+  background: color-mix(in srgb, var(--hud-ink) 8%, transparent);
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid var(--hud-ink);
+  transition: background-color 0.25s var(--ease-out), transform 0.25s var(--ease-spring);
+}
+
+.map button[data-state='done'] .dot {
+  background: var(--hud-ink);
+}
+
+.map button[data-state='current'] {
+  background: var(--sun);
+  color: var(--ink);
+}
+
+.map button[data-state='current'] .dot {
+  background: var(--ink);
+  border-color: var(--ink);
+  transform: scale(1.15);
+}
+
+.label {
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.action {
+  appearance: none;
+  border: var(--line) solid var(--hud-ink);
+  background: var(--hud-paper);
+  color: var(--hud-ink);
+  border-radius: 999px;
+  padding: 9px 16px;
+  font-size: var(--step--1);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cv {
+  background: var(--hud-ink);
+  color: var(--hud-paper);
+}
+
+.short {
+  display: none;
+}
+
+/* Medium screens: only the current stop keeps its label; the others show theirs as a tooltip
+   on hover or keyboard focus, and stay in the accessibility tree as the button's name. */
+@media (max-width: 1100px) {
+  .map button {
+    position: relative;
+  }
+  .map button:not([data-state='current']) .label {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 50%;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--hud-ink);
+    color: var(--hud-paper);
+    font-size: 0.75rem;
+    opacity: 0;
+    translate: -50% -4px;
+    pointer-events: none;
+    transition:
+      opacity 0.15s var(--ease-out),
+      translate 0.15s var(--ease-out);
+  }
+  .map button:hover .label,
+  .map button:focus-visible .label {
+    opacity: 1;
+    translate: -50% 0;
+  }
+}
+
+/* Tablets: shorter action labels so the map still fits beside them. */
+@media (max-width: 1000px) {
+  .hud {
+    gap: 10px;
+  }
+  .map button {
+    padding: 6px 9px;
+  }
+  .action {
+    padding: 8px 12px;
+  }
+  .long {
+    display: none;
+  }
+  .short {
+    display: inline;
+  }
+}
+
+/* Phones: the map is dropped; the on-screen buttons are the way through. */
+@media (max-width: 760px) {
+  .hud {
+    grid-template-columns: auto auto 1fr;
+    gap: 10px;
+    padding: 12px 16px;
+  }
+  .map {
+    display: none;
+  }
+  .actions {
+    justify-self: end;
+  }
+  .action {
+    padding: 8px 12px;
+  }
+  .long {
+    display: none;
+  }
+  .short {
+    display: inline;
+  }
+}

@@ -1,0 +1,294 @@
+/* Parbaz: a paragliding pilot's flight logbook, open to a page. */
+.root {
+  --sky: #cfe7fb;
+  --coral: #ff7a59;
+  --teal: #2bb3a3;
+  --ridge: #6fae6b;
+  --cream: #fffdf6;
+  --rule-gap: 1.6em;
+
+  position: relative;
+  justify-self: start;
+  align-self: start;
+  width: min(480px, 100%);
+  /* He is framed on the other side of the screen, so the panel may use the full height. */
+  max-height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  /* The sky-blue cover shows as a spine on the left and a thin lip around the page. */
+  padding: 6px 6px 6px 20px;
+  background: var(--sky);
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius-m);
+
+  /* Closed: swung back around the spine. */
+  opacity: 0;
+  visibility: hidden;
+  transform-origin: left center;
+  transform: perspective(1200px) rotateY(-70deg);
+  transition:
+    transform 0.45s cubic-bezier(0.55, 0, 0.75, 0.2),
+    opacity 0.3s ease 0.15s,
+    visibility 0s linear 0.45s;
+}
+
+[data-visible='true'] > .root {
+  opacity: 1;
+  visibility: visible;
+  transform: perspective(1200px) rotateY(0deg);
+  transition:
+    transform 0.7s var(--ease-out),
+    opacity 0.25s ease,
+    visibility 0s;
+}
+
+/* Stitching down the spine. */
+.root::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 14px;
+  bottom: 14px;
+  border-left: 2px dashed color-mix(in srgb, var(--ink) 45%, transparent);
+}
+
+.page {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--cream);
+  border: var(--line) solid var(--ink);
+  border-radius: calc(var(--radius-m) - 6px);
+  overflow: hidden;
+}
+
+.header {
+  position: relative;
+  flex: none;
+  padding: 16px 104px 12px 20px;
+  border-bottom: var(--line) solid var(--ink);
+}
+
+.label {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--step-0);
+  color: var(--ink-muted);
+}
+
+.company {
+  margin: 2px 0 6px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--step-2);
+  line-height: 1.05;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.line {
+  margin: 0;
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+
+.wing {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  width: 84px;
+  height: auto;
+  transform: rotate(-6deg);
+}
+
+.log {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--step--1);
+  line-height: var(--rule-gap);
+}
+
+/* Ruled page: a faint line under every line of handwriting. */
+.table tbody {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(var(--rule-gap) - 1px),
+    color-mix(in srgb, var(--denim) 22%, transparent) calc(var(--rule-gap) - 1px) var(--rule-gap)
+  );
+}
+
+.table th {
+  text-align: left;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--step--1);
+  color: var(--ink);
+  background: var(--cream);
+  padding: 6px 14px 4px;
+  line-height: 1.4;
+  border-bottom: 2px solid var(--ridge);
+}
+
+.table td {
+  vertical-align: top;
+  padding: 0 14px;
+  color: var(--ink-soft);
+}
+
+/* The flight-number column is set off by a ridge-green margin line. */
+.num {
+  width: 2.6em;
+  text-align: right;
+  border-right: 2px solid var(--ridge);
+  font-variant-numeric: tabular-nums;
+}
+
+.table td.num {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.table th.num {
+  text-align: right;
+}
+
+.row:last-child td {
+  padding-bottom: 18px;
+}
+
+/* Each entry is written in as the reader moves through the zone. */
+.row {
+  --p: clamp(0, calc((var(--local, 1) - var(--at)) * 1000), 1);
+  transition: --p 0.6s var(--ease-out);
+}
+
+.ink {
+  display: block;
+  opacity: var(--p);
+  clip-path: inset(0 calc((1 - var(--p)) * 100%) 0 0);
+}
+
+/* The page's foot: a strip below the log where the launch-site stamp is pressed, so it never
+   covers an entry as the log scrolls. */
+.foot {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  height: 64px;
+  padding: 0 22px;
+  border-top: 2px dashed color-mix(in srgb, var(--ink) 25%, transparent);
+}
+
+/* Launch-site stamp. */
+.stamp {
+  width: 76px;
+  height: 76px;
+  margin-top: -6px;
+  display: grid;
+  place-content: center;
+  gap: 2px;
+  text-align: center;
+  border-radius: 50%;
+  border: 3px solid var(--teal);
+  outline: 1.5px solid var(--teal);
+  outline-offset: -8px;
+  mix-blend-mode: multiply;
+  color: var(--teal);
+  transform: rotate(-14deg);
+  pointer-events: none;
+}
+
+.stampTitle {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.82rem;
+  line-height: 1;
+}
+
+.stampDate {
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  line-height: 1.2;
+}
+
+@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+  .root {
+    justify-self: stretch;
+    align-self: end;
+    width: 100%;
+    max-height: 46svh;
+    padding-left: 16px;
+  }
+
+  .root::before {
+    left: 6px;
+  }
+
+  .header {
+    padding: 12px 78px 10px 14px;
+  }
+
+  .company {
+    font-size: var(--step-1);
+  }
+
+  .wing {
+    width: 60px;
+    right: 10px;
+  }
+
+  .foot {
+    height: 58px;
+    padding: 0 14px;
+  }
+
+  .stamp {
+    width: 66px;
+    height: 66px;
+  }
+
+  .stampTitle {
+    font-size: 0.72rem;
+  }
+
+  .stampDate {
+    font-size: 0.56rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root,
+  [data-visible='true'] > .root {
+    transform: none;
+  }
+
+  .root {
+    transition:
+      opacity 0.3s ease,
+      visibility 0s linear 0.3s;
+  }
+
+  [data-visible='true'] > .root {
+    transition:
+      opacity 0.25s ease,
+      visibility 0s;
+  }
+
+  .ink {
+    opacity: 1;
+    clip-path: none;
+  }
+}

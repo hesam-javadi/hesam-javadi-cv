@@ -1,0 +1,296 @@
+/* Pasargad: a thermal receipt hanging out of a POS printer slot. */
+.root {
+  --navy: #15324f;
+  --mint: #3fd0a6;
+  --gold: #f2c14e;
+  --receipt: #fffdf7;
+  --tooth: 7px;
+
+  justify-self: end;
+  align-self: start;
+  width: min(420px, 100%);
+  /* Stay in the open sky above the world on desktop. */
+  /* He is framed on the other side of the screen, so the panel may use the full height. */
+  max-height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.35s ease 0.3s,
+    visibility 0s linear 0.9s;
+}
+
+[data-visible='true'] > .root {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.25s ease,
+    visibility 0s;
+}
+
+/* The printer slot. */
+.slot {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  height: 34px;
+  border-radius: 17px;
+  background: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--navy);
+}
+
+.slit {
+  position: absolute;
+  left: 50%;
+  bottom: 9px;
+  width: min(372px, calc(100% - 32px));
+  height: 3px;
+  border-radius: 2px;
+  transform: translateX(-50%);
+  background: var(--mint);
+  box-shadow:
+    0 0 6px var(--mint),
+    0 0 14px color-mix(in srgb, var(--mint) 60%, transparent);
+}
+
+.led {
+  position: absolute;
+  right: 16px;
+  top: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 6px var(--gold);
+}
+
+/* The paper scrolls inside this window; anything above the slit is clipped. */
+.window {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: -9px;
+  padding: 0 0 12px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.28));
+}
+
+.paper {
+  position: relative;
+  width: min(370px, calc(100% - 40px));
+  margin-inline: auto;
+  padding: calc(var(--tooth) + 18px) 20px calc(var(--tooth) + 18px);
+  background: var(--receipt);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.45;
+
+  /* Zig-zag torn edges: a body strip plus a row of teeth at each end. */
+  --tooth-w: calc(var(--tooth) * 2);
+  -webkit-mask:
+    linear-gradient(#000 0 0) center / 100% calc(100% - 2 * var(--tooth)) no-repeat,
+    conic-gradient(from 135deg at top, #000 90deg, #0000 0) top left / var(--tooth-w) var(--tooth) repeat-x,
+    conic-gradient(from -45deg at bottom, #000 90deg, #0000 0) bottom left / var(--tooth-w) var(--tooth) repeat-x;
+  mask:
+    linear-gradient(#000 0 0) center / 100% calc(100% - 2 * var(--tooth)) no-repeat,
+    conic-gradient(from 135deg at top, #000 90deg, #0000 0) top left / var(--tooth-w) var(--tooth) repeat-x,
+    conic-gradient(from -45deg at bottom, #000 90deg, #0000 0) bottom left / var(--tooth-w) var(--tooth) repeat-x;
+
+  /* Printing: the strip slides down out of the slot; retracts on exit. */
+  transform: translateY(-101%);
+  transition: transform 0.5s cubic-bezier(0.55, 0, 0.75, 0.2);
+}
+
+[data-visible='true'] > .root .paper {
+  transform: translateY(0);
+  transition: transform 0.9s var(--ease-out) 0.08s;
+}
+
+.header {
+  text-align: center;
+}
+
+.merchant {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--step-1);
+  line-height: 1.1;
+  color: var(--navy);
+  text-wrap: balance;
+}
+
+.meta {
+  margin: 8px 0 0;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+
+.position {
+  margin: 2px 0 0;
+}
+
+.rule {
+  margin: 14px 0;
+  border: 0;
+  border-top: 2px dashed color-mix(in srgb, var(--ink) 55%, transparent);
+}
+
+.row,
+.total {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.row dd,
+.total dd {
+  margin: 0;
+}
+
+.value {
+  text-align: right;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.items {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.item {
+  --p: clamp(0, calc((var(--local, 1) - var(--at)) * 1000), 1);
+  transition: --p 0.35s var(--ease-out);
+  display: grid;
+  grid-template-columns: 2.2ch 1fr;
+  gap: 10px;
+  opacity: var(--p);
+  transform: translateY(calc((1 - var(--p)) * -6px));
+}
+
+.qty {
+  color: var(--ink-muted);
+}
+
+.totals {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.total {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+
+.total dd {
+  color: var(--navy);
+}
+
+.barcode {
+  height: 46px;
+  margin: 18px 6px 0;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      var(--ink) 0 2px,
+      transparent 2px 4px,
+      var(--ink) 4px 5px,
+      transparent 5px 8px,
+      var(--ink) 8px 11px,
+      transparent 11px 12px,
+      var(--ink) 12px 13px,
+      transparent 13px 17px,
+      var(--ink) 17px 19px,
+      transparent 19px 21px
+    );
+}
+
+/* The rubber stamp thumps down after the receipt finishes printing. */
+.stamp {
+  position: absolute;
+  right: 18px;
+  bottom: 30px;
+  padding: 6px 12px 4px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--mint) 88%, transparent);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--step-1);
+  letter-spacing: 0.04em;
+  line-height: 1;
+  pointer-events: none;
+  opacity: 0;
+  transform: rotate(-14deg) scale(1.4);
+}
+
+[data-visible='true'] > .root .stamp {
+  animation: thump 0.42s var(--ease-out) 0.95s both;
+}
+
+@keyframes thump {
+  0% {
+    opacity: 0;
+    transform: rotate(-22deg) scale(1.4);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-14deg) scale(1);
+  }
+}
+
+@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+  .root {
+    justify-self: stretch;
+    align-self: end;
+    width: 100%;
+    max-height: 46svh;
+  }
+
+  .paper {
+    width: min(370px, calc(100% - 24px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paper,
+  [data-visible='true'] > .root .paper {
+    transform: none;
+    transition: none;
+  }
+
+  .item {
+    opacity: 1;
+    transform: none;
+  }
+
+  .stamp {
+    transform: rotate(-14deg);
+    transition: opacity 0.3s ease;
+  }
+
+  [data-visible='true'] > .root .stamp {
+    animation: none;
+    opacity: 1;
+  }
+}

@@ -1,0 +1,437 @@
+// The journey ledger. Every zone, transition, path, camera framing and outfit is
+// declared here as data, and everything else (3D world, DOM panels, HUD) resolves
+// the current story position against it. Lengths are in story units ("screens"); the
+// conductor turns them into time at a fixed walking speed.
+
+export type ZoneId =
+  | 'hero'
+  | 'about'
+  | 'pasargad'
+  | 'parbaz'
+  | 'kasbotech'
+  | 'rahkar'
+  | 'skills'
+  | 'education'
+  | 'contact'
+
+export type TransitionId =
+  | 'stretchFall'
+  | 'cardSwipe'
+  | 'receiptWing'
+  | 'glideDrape'
+  | 'marketCrash'
+  | 'craneHatch'
+  | 'monitorPrint'
+  | 'paperPlane'
+
+export type OutfitId = 'classic' | 'fintech' | 'paraglider' | 'trader' | 'warehouse' | 'hoodie' | 'student'
+
+/** A point on a zone's walking path, in zone-local units. `jump` is the arc height used to reach it. */
+export interface PathNode {
+  x: number
+  y: number
+  jump?: number
+  /** Reach this node by gliding (straight descent under a wing) instead of walking or jumping. */
+  glide?: boolean
+}
+
+export interface CameraFraming {
+  /** World height visible at the character's depth. Character is ~2.1 units tall. */
+  view: number
+  /** Where the focus point sits on screen, in NDC (-1..1). */
+  ndcX: number
+  ndcY: number
+  /** How far ahead (world units) the camera leads in the walking direction. */
+  lookAhead: number
+  fov: number
+  /** Small downward tilt in radians, gives the platformer its slightly elevated feel. */
+  tilt: number
+  /** Portrait screens (panel docked at the bottom): zoom factor on `view` and focus height. */
+  portrait?: { zoom?: number; ndcY?: number }
+}
+
+export interface ZoneSpec {
+  id: ZoneId
+  label: string
+  hud: string
+  year?: string
+  outfit: OutfitId
+  origin: [number, number]
+  path: PathNode[]
+  length: number
+  /** Local progress window in which the zone's DOM panel is shown. */
+  panel: [number, number]
+  camera: CameraFraming
+  /** Background gradient, top to bottom. */
+  sky: [string, string]
+  /** Optional pose used whenever he is airborne in this zone (e.g. paraglider pilot). */
+  airPose?: 'glide'
+  /** Show a paraglider wing above him while airborne in this zone. */
+  wing?: boolean
+  /** Scene light level, 1 by default; the engine room is darker. */
+  light?: number
+  /** Pose he strikes when standing still at the end of the zone. */
+  restPose?: 'celebrate'
+}
+
+export interface TransitionSpec {
+  id: TransitionId
+  from: ZoneId
+  to: ZoneId
+  length: number
+}
+
+// The world plays in the lower part of the screen; panels sit in the open sky above.
+/** Local x of the skills zone's "?" blocks. */
+export const SKILL_BLOCKS = [4, 8, 12, 16, 20]
+
+const gameCamera: CameraFraming = { view: 5.6, ndcX: 0.12, ndcY: -0.42, lookAhead: 0.5, fov: 30, tilt: 0.06 }
+
+export const zones: Record<ZoneId, ZoneSpec> = {
+  hero: {
+    id: 'hero',
+    label: 'Hesam Javadi',
+    hud: 'Start',
+    outfit: 'classic',
+    origin: [0, 16],
+    path: [{ x: 0, y: 0 }],
+    length: 0.12,
+    panel: [0, 1],
+    camera: { view: 3.6, ndcX: 0.42, ndcY: -0.05, lookAhead: 0, fov: 30, tilt: 0 },
+    sky: ['#f7f8fa', '#eef3fa'],
+  },
+  about: {
+    id: 'about',
+    label: 'About me',
+    hud: 'About',
+    year: '2026',
+    outfit: 'classic',
+    origin: [0, 0],
+    path: [
+      { x: 0, y: 0 },
+      { x: 4.6, y: 0 },
+      { x: 6.2, y: 0.9, jump: 0.7 },
+      { x: 8.4, y: 0.9 },
+      { x: 10, y: 0, jump: 0.6 },
+      { x: 14, y: 0 },
+    ],
+    length: 2.6,
+    panel: [0.08, 0.92],
+    camera: { ...gameCamera, ndcX: 0.3 },
+    sky: ['#f7f8fa', '#e4edf8'],
+  },
+  pasargad: {
+    id: 'pasargad',
+    label: 'Pasargad Electronic Payment',
+    hud: 'Pasargad',
+    year: '2026',
+    outfit: 'fintech',
+    origin: [24, 0],
+    path: [
+      { x: 0, y: 0 },
+      { x: 5, y: 0 },
+      { x: 6.4, y: 1.1, jump: 0.7 },
+      { x: 9.6, y: 1.1 },
+      { x: 11.2, y: 0, jump: 0.5 },
+      { x: 16, y: 0 },
+      { x: 17.6, y: 1.4, jump: 0.8 },
+      { x: 21, y: 1.4 },
+      { x: 22.6, y: 0, jump: 0.5 },
+      { x: 26, y: 0 },
+    ],
+    length: 3.4,
+    panel: [0.06, 0.94],
+    camera: { ...gameCamera, ndcX: -0.2 },
+    sky: ['#eaf6f3', '#d9ebf2'],
+  },
+  parbaz: {
+    id: 'parbaz',
+    label: 'Bonyan Pishtazan Parbaz',
+    hud: 'Parbaz',
+    year: '2024',
+    outfit: 'paraglider',
+    origin: [62, 7],
+    path: [
+      { x: 0, y: 0 },
+      { x: 6, y: -0.4 },
+      { x: 8, y: 1.6, jump: 1.2 },
+      { x: 11, y: 1.6 },
+      { x: 13, y: 3.2, jump: 1.0 },
+      { x: 15, y: 3.2 },
+      { x: 19.4, y: 0.6, glide: true },
+      { x: 26, y: 0 },
+    ],
+    airPose: 'glide',
+    wing: true,
+    length: 3.4,
+    panel: [0.06, 0.94],
+    camera: { ...gameCamera, ndcX: 0.45 },
+    sky: ['#cfe7fb', '#f3f8fd'],
+  },
+  kasbotech: {
+    id: 'kasbotech',
+    label: 'Kasbotech',
+    hud: 'Kasbotech',
+    year: '2023',
+    outfit: 'trader',
+    origin: [102, 0],
+    path: [
+      { x: 0, y: 0.8 },
+      { x: 3, y: 0.8 },
+      { x: 4.4, y: 1.6, jump: 0.6 },
+      { x: 6.4, y: 1.6 },
+      { x: 7.8, y: 0.6, jump: 0.5 },
+      { x: 10, y: 0.6 },
+      { x: 11.4, y: 2.0, jump: 0.7 },
+      { x: 13.6, y: 2.0 },
+      { x: 15, y: 1.2, jump: 0.5 },
+      { x: 17.4, y: 1.2 },
+      { x: 18.8, y: 2.4, jump: 0.7 },
+      { x: 21.6, y: 2.4 },
+      { x: 23, y: 1.0, jump: 0.5 },
+      { x: 26, y: 1.0 },
+    ],
+    length: 3.4,
+    panel: [0.06, 0.94],
+    camera: { ...gameCamera, ndcX: -0.2 },
+    sky: ['#eef1f5', '#e2e7ee'],
+  },
+  rahkar: {
+    id: 'rahkar',
+    label: 'Rahkar Mofid Pardaz',
+    hud: 'Rahkar',
+    year: '2021',
+    outfit: 'warehouse',
+    origin: [136, -14],
+    path: [
+      { x: 0, y: 0 },
+      { x: 5.6, y: 0 },
+      { x: 7, y: 1.2, jump: 0.7 },
+      { x: 10, y: 1.2 },
+      { x: 11.4, y: 0, jump: 0.5 },
+      { x: 15, y: 0 },
+      { x: 16.4, y: 1.0, jump: 0.7 },
+      { x: 19.2, y: 1.0 },
+      { x: 20.6, y: 0, jump: 0.5 },
+      { x: 24, y: 0 },
+    ],
+    length: 3.2,
+    panel: [0.06, 0.94],
+    camera: { ...gameCamera, ndcX: 0.45 },
+    sky: ['#f6efe4', '#efe3d0'],
+  },
+  skills: {
+    id: 'skills',
+    label: 'Skills',
+    hud: 'Skills',
+    outfit: 'hoodie',
+    origin: [168, -30],
+    // A hop under each "?" block (one per skill category).
+    path: [
+      { x: 0, y: 0 },
+      ...SKILL_BLOCKS.flatMap((bx) => [
+        { x: bx - 0.65, y: 0 },
+        { x: bx + 0.65, y: 0, jump: 0.62 },
+      ]),
+      { x: 26, y: 0 },
+    ],
+    light: 0.55,
+    length: 3.4,
+    panel: [0.04, 0.96],
+    // Portrait: pull back and sit him low so the "?" blocks above clear the HUD.
+    camera: { ...gameCamera, ndcX: -0.2, portrait: { zoom: 1.7, ndcY: 0.22 } },
+    sky: ['#121826', '#1b2333'],
+  },
+  education: {
+    id: 'education',
+    label: 'Education',
+    hud: 'Education',
+    year: '2019',
+    outfit: 'student',
+    origin: [204, -30],
+    path: [
+      { x: 0, y: 0 },
+      { x: 4.4, y: 0 },
+      { x: 5.6, y: 0.7, jump: 0.5 },
+      { x: 6.8, y: 1.4, jump: 0.5 },
+      { x: 8, y: 2.1, jump: 0.5 },
+      { x: 11, y: 2.1 },
+      { x: 12.6, y: 0, jump: 0.5 },
+      { x: 22, y: 0 },
+    ],
+    length: 2.8,
+    panel: [0.06, 0.94],
+    camera: { ...gameCamera, ndcX: -0.2 },
+    sky: ['#fbfbf7', '#eef0f6'],
+  },
+  contact: {
+    id: 'contact',
+    label: 'Contact',
+    hud: 'Contact',
+    outfit: 'classic',
+    origin: [262, 12],
+    path: [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+    ],
+    length: 2.2,
+    panel: [0.12, 1],
+    // Portrait: the closing card is taller than the other panels, so he stands a little higher.
+    camera: { ...gameCamera, view: 5.0, ndcX: 0.45, portrait: { ndcY: 0.4 } },
+    sky: ['#ffcfa8', '#f6a6b2'],
+    restPose: 'celebrate',
+  },
+}
+
+export const transitions: TransitionSpec[] = [
+  { id: 'stretchFall', from: 'hero', to: 'about', length: 2.3 },
+  { id: 'cardSwipe', from: 'about', to: 'pasargad', length: 1.5 },
+  { id: 'receiptWing', from: 'pasargad', to: 'parbaz', length: 1.6 },
+  { id: 'glideDrape', from: 'parbaz', to: 'kasbotech', length: 1.6 },
+  { id: 'marketCrash', from: 'kasbotech', to: 'rahkar', length: 1.5 },
+  { id: 'craneHatch', from: 'rahkar', to: 'skills', length: 1.5 },
+  { id: 'monitorPrint', from: 'skills', to: 'education', length: 1.5 },
+  { id: 'paperPlane', from: 'education', to: 'contact', length: 1.8 },
+]
+
+export const zoneOrder: ZoneId[] = ['hero', 'about', 'pasargad', 'parbaz', 'kasbotech', 'rahkar', 'skills', 'education', 'contact']
+
+export type Segment =
+  | { kind: 'zone'; index: number; zone: ZoneSpec; start: number; end: number }
+  | { kind: 'transition'; index: number; transition: TransitionSpec; start: number; end: number }
+
+/** Local progress of the hero transition where the stretch ends and the snap-and-fall begins. */
+export const STRETCH_END = 0.55
+
+function buildSegments(): Segment[] {
+  const list: Segment[] = []
+  let cursor = 0
+  zoneOrder.forEach((id, i) => {
+    const zone = zones[id]
+    list.push({ kind: 'zone', index: list.length, zone, start: cursor, end: cursor + zone.length })
+    cursor += zone.length
+    const next = zoneOrder[i + 1]
+    if (!next) return
+    const transition = transitions.find((t) => t.from === id && t.to === next)
+    if (!transition) throw new Error(`Missing transition ${id} -> ${next}`)
+    list.push({ kind: 'transition', index: list.length, transition, start: cursor, end: cursor + transition.length })
+    cursor += transition.length
+  })
+  return list
+}
+
+export const segments = buildSegments()
+export const totalLength = segments[segments.length - 1].end
+
+export interface Resolved {
+  segment: Segment
+  /** 0..1 progress within the segment. */
+  local: number
+}
+
+export function resolve(u: number): Resolved {
+  const clamped = Math.min(Math.max(u, 0), totalLength)
+  for (const segment of segments) {
+    if (clamped <= segment.end) {
+      const span = Math.max(1e-6, segment.end - segment.start)
+      return { segment, local: Math.min(Math.max((clamped - segment.start) / span, 0), 1) }
+    }
+  }
+  const last = segments[segments.length - 1]
+  return { segment: last, local: 1 }
+}
+
+export function zoneSegment(id: ZoneId) {
+  return segments.find((s) => s.kind === 'zone' && s.zone.id === id) as Extract<Segment, { kind: 'zone' }>
+}
+
+/**
+ * Where the opening and the section links land: a little way into each zone, so its panel
+ * has already started revealing its first lines when he arrives.
+ */
+export const checkpoints = zoneOrder.map((id) => {
+  const seg = zoneSegment(id)
+  return id === 'hero' ? 0 : seg.start + Math.max(seg.zone.panel[0] + 0.02, 0.16) * (seg.end - seg.start)
+})
+
+/** The zone the reader is "in" for HUD purposes; a transition counts as its destination once past halfway. */
+export function activeZoneAt(u: number): ZoneId {
+  const { segment, local } = resolve(u)
+  if (segment.kind === 'zone') return segment.zone.id
+  return local < 0.5 ? segment.transition.from : segment.transition.to
+}
+
+// ---------- path sampling ----------
+
+export interface PathSample {
+  x: number
+  y: number
+  /** 0..1 inside a jump arc, -1 when walking on the ground. */
+  arc: number
+  /** 0..1 inside a glide segment, -1 otherwise. */
+  glide: number
+  /** Arc progress of the landing used for squash, 0 when not landing. */
+  landing: number
+  /** Height of the surface under him, for the contact shadow. */
+  ground: number
+  /** Height the camera frames. It eases across jumps instead of stepping, so a drop to a lower
+   *  platform never leaves him hanging off the bottom edge of the screen. */
+  frame: number
+}
+
+export function zoneWidth(zone: ZoneSpec) {
+  return zone.path[zone.path.length - 1].x
+}
+
+/** Sample the zone path at local progress p (0..1). Returns world coordinates. */
+export function samplePath(zone: ZoneSpec, p: number): PathSample {
+  const path = zone.path
+  const [ox, oy] = zone.origin
+  const width = zoneWidth(zone)
+  const x = Math.min(Math.max(p, 0), 1) * width
+  if (path.length === 1) {
+    const y = oy + path[0].y
+    return { x: ox + x, y, arc: -1, glide: -1, landing: 0, ground: y, frame: y }
+  }
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1]
+    const b = path[i]
+    if (x <= b.x || i === path.length - 1) {
+      const s = Math.min(Math.max((x - a.x) / Math.max(1e-6, b.x - a.x), 0), 1)
+      if (b.jump) {
+        const lift = b.jump + Math.max(0, b.y - a.y)
+        const y = a.y + (b.y - a.y) * s + 4 * lift * s * (1 - s)
+        const landing = s > 0.88 ? (s - 0.88) / 0.12 : 0
+        const frame = oy + a.y + (b.y - a.y) * s * s * (3 - 2 * s)
+        return { x: ox + x, y: oy + y, arc: s, glide: -1, landing, ground: oy + Math.max(a.y, b.y), frame }
+      }
+      if (b.glide) {
+        // Gentle S-curve descent, flaring just before touchdown.
+        const e = s < 0.85 ? s * 0.92 : 0.782 + (s - 0.85) / 0.15 * 0.218
+        const y = a.y + (b.y - a.y) * e
+        const landing = s > 0.94 ? (s - 0.94) / 0.06 : 0
+        return { x: ox + x, y: oy + y, arc: -1, glide: s, landing, ground: oy + b.y, frame: oy + y }
+      }
+      // Just landed: a short squash window after the arc ends.
+      const prevWasJump = !b.jump && (!!a.jump || !!a.glide)
+      const afterLanding = prevWasJump && x - a.x < 0.5 ? 1 - (x - a.x) / 0.5 : 0
+      const y = a.y + (b.y - a.y) * s
+      return { x: ox + x, y: oy + y, arc: -1, glide: -1, landing: afterLanding, ground: oy + y, frame: oy + y }
+    }
+  }
+  const last = path[path.length - 1]
+  return { x: ox + last.x, y: oy + last.y, arc: -1, glide: -1, landing: 0, ground: oy + last.y, frame: oy + last.y }
+}
+
+/** Jump arcs in story units. Letting go mid-jump still lands him; a glide may hang in the air. */
+export const jumpRanges: [number, number][] = segments.flatMap((seg) => {
+  if (seg.kind !== 'zone') return []
+  const width = zoneWidth(seg.zone)
+  const span = seg.end - seg.start
+  return seg.zone.path.flatMap((node, i) => {
+    if (!node.jump || i === 0) return []
+    const a = seg.zone.path[i - 1].x / width
+    const b = node.x / width
+    return [[seg.start + a * span, seg.start + b * span] as [number, number]]
+  })
+})

@@ -1,0 +1,63 @@
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.burst {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.burst::before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  border: var(--line) solid var(--ink);
+  border-radius: 50%;
+  animation: ring 0.5s var(--ease-out) forwards;
+}
+
+.burst i {
+  position: absolute;
+  left: -1.5px;
+  top: 0;
+  width: 3px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--ink);
+  transform-origin: 50% 0;
+  transform: rotate(var(--a)) translateY(10px) scaleY(0.2);
+  animation: ray 0.5s var(--ease-out) forwards;
+}
+
+@keyframes ring {
+  from {
+    transform: scale(0.3);
+    opacity: 1;
+  }
+  to {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+@keyframes ray {
+  0% {
+    transform: rotate(var(--a)) translateY(8px) scaleY(0.2);
+    opacity: 1;
+  }
+  60% {
+    transform: rotate(var(--a)) translateY(18px) scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--a)) translateY(30px) scaleY(0.1);
+    opacity: 0;
+  }
+}

@@ -1,0 +1,169 @@
+/* On-screen walk buttons (touch screens). See-through at rest, solid while held. */
+.controls {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  --size: 64px;
+  /* Landscape: side by side at the bottom centre, clear of the side panels. */
+  --bottom: 20px;
+}
+
+.button {
+  position: absolute;
+  bottom: var(--bottom);
+  width: var(--size);
+  height: var(--size);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: var(--line) solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1.6rem;
+  box-shadow: 0 4px 0 var(--ink);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+
+  opacity: 0.38;
+  transition:
+    opacity 0.2s var(--ease-out),
+    translate 0.08s var(--ease-out),
+    box-shadow 0.08s var(--ease-out),
+    background-color 0.12s var(--ease-out);
+}
+
+.button[data-dir='back'] {
+  left: calc(50% - var(--size) - 12px);
+}
+
+.button[data-dir='forward'] {
+  left: calc(50% + 12px);
+}
+
+.button[data-pressed='true'] {
+  opacity: 1;
+  translate: 0 4px;
+  box-shadow: 0 0 0 var(--ink);
+  background: var(--sun);
+}
+
+.button:focus-visible {
+  opacity: 1;
+  outline: 3px solid var(--denim);
+  outline-offset: 3px;
+}
+
+/* Hidden before the journey starts (and on the title screen after walking back). */
+.controls[data-visible='false'] .button,
+.controls[data-visible='false'] .tip {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.2s var(--ease-out),
+    visibility 0s linear 0.2s;
+}
+
+/* The tip. Landscape: beside the forward button, its tail pointing back at it. */
+.tip {
+  position: absolute;
+  bottom: calc(var(--bottom) + var(--size) / 2);
+  left: calc(50% + 24px + var(--size));
+  translate: 6px 50%;
+  padding: 7px 14px;
+  border: var(--line) solid var(--ink);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-size: var(--step--1);
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 0.25s var(--ease-out),
+    translate 0.35s var(--ease-spring);
+}
+
+.tip::after {
+  content: '';
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: 8px;
+  height: 12px;
+  translate: 0 -50%;
+  background: var(--ink);
+  clip-path: polygon(100% 0, 100% 100%, 0 50%);
+}
+
+.controls[data-tip='true'] .tip {
+  opacity: 1;
+  translate: 0 50%;
+}
+
+/* While the tip is up, the forward button is solid and pulses. */
+.controls[data-tip='true'] .button[data-dir='forward'] {
+  opacity: 0.95;
+  animation: pulse 1.6s var(--ease-out) infinite;
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow:
+      0 4px 0 var(--ink),
+      0 0 0 0 rgb(255 201 60 / 0.75);
+  }
+  70%,
+  100% {
+    box-shadow:
+      0 4px 0 var(--ink),
+      0 0 0 18px rgb(255 201 60 / 0);
+  }
+}
+
+/* Portrait: one button at each edge, just above the docked panel (beside him, not on him). */
+@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+  .controls {
+    --size: 60px;
+    --bottom: calc(54svh + 12px);
+  }
+
+  .button[data-dir='back'] {
+    left: 12px;
+  }
+
+  .button[data-dir='forward'] {
+    left: auto;
+    right: 12px;
+  }
+
+  /* Portrait: above the forward button, tail pointing down at it. */
+  .tip {
+    left: auto;
+    right: 12px;
+    bottom: calc(var(--bottom) + var(--size) + 16px);
+    translate: 0 6px;
+  }
+
+  .tip::after {
+    right: calc(var(--size) / 2 - 6px);
+    top: 100%;
+    width: 12px;
+    height: 8px;
+    translate: 0 0;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+
+  .controls[data-tip='true'] .tip {
+    translate: 0 0;
+  }
+}
