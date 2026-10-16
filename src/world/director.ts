@@ -100,6 +100,7 @@ function resetDriver() {
   // He follows the pointer only on the title screen; in the world his head stays with his body.
   driver.look = 0
   driver.snapYaw = false
+  driver.stroll = false
   fx.speed = 0
   fx.dirX = 0
   fx.dirY = 1
@@ -138,6 +139,7 @@ export function direct(dt: number) {
     const sample = samplePath(zone, local)
     driver.position.set(sample.x, sample.y, 0)
     driver.scale = GAME_SCALE
+    driver.stroll = true
     driver.arc = sample.arc
     driver.landing = sample.landing
     world.ground = sample.ground

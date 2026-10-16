@@ -54,6 +54,14 @@
   background: var(--sun);
 }
 
+/* While a scene change or a jump plays out, the buttons rest (they act again when he lands). */
+.controls[data-locked='true'] .button {
+  opacity: 0.16;
+  translate: 0 0;
+  box-shadow: 0 4px 0 var(--ink);
+  background: var(--paper);
+}
+
 .button:focus-visible {
   opacity: 1;
   outline: 3px solid var(--denim);

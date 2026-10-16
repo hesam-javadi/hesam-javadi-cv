@@ -74,6 +74,7 @@ export default function TouchControls() {
     const el = ref.current
     if (!el) return
     let tip = false
+    let locked = false
     let learned = false
     let walked = 0
     let idle = 0
@@ -96,6 +97,12 @@ export default function TouchControls() {
         conductor.snap.phase === 'none' &&
         resolve(conductor.smooth).segment.kind === 'zone' &&
         conductor.smooth < LAST_STOP
+      // Scene changes and jumps play out on their own; the buttons rest until he lands.
+      const lock = conductor.started && conductor.traveling
+      if (lock !== locked) {
+        locked = lock
+        el.dataset.locked = String(lock)
+      }
       const want = settled && !moving && (!learned || idle > RETURN_AFTER)
       if (want !== tip) {
         tip = want
@@ -106,7 +113,7 @@ export default function TouchControls() {
   }, [])
 
   return (
-    <div ref={ref} className={s.controls} data-controls data-visible={visible} data-tip="false">
+    <div ref={ref} className={s.controls} data-controls data-visible={visible} data-tip="false" data-locked="false">
       <WalkButton dir={-1} label="Walk back (hold)" />
       <WalkButton dir={1} label="Walk forward (hold)" />
       <span className={s.tip} aria-hidden="true">

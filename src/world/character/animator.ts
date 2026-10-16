@@ -21,6 +21,9 @@ import {
 } from './pose'
 import type { CharacterDriver, ExpressionId } from './driver'
 
+/** Walk cycles per second at the zones' pace: a brisk walk (two steps per cycle). */
+const STROLL_CADENCE = 2.1
+
 const JOINTS = [
   'body', 'hips', 'spine', 'chest', 'torso', 'neck', 'head',
   'shoulderL', 'upperArmL', 'elbowL', 'foreArmL', 'handL',
@@ -168,10 +171,15 @@ export class CharacterAnimator {
     const step = d.distance - this.lastDistance
     this.lastDistance = d.distance
     const stride = 0.92 * d.scale
-    if (Math.abs(step) < 2) this.phase += (Math.abs(step) / stride) * Math.PI * 2
+    // In the zones he covers ground faster than his short legs could walk it. Rather than spin
+    // them up into a sprint, the walk keeps a walking cadence and posture and glides a little,
+    // as cartoon walks do. Transitions keep their speed-driven walk-to-run.
+    let cycles = Math.abs(step) < 2 ? Math.abs(step) / stride : 0
+    if (d.stroll) cycles = Math.min(cycles, STROLL_CADENCE * dt)
+    this.phase += cycles * Math.PI * 2
     const speed = Math.abs(d.speed)
     const walkW = MathUtils.clamp(speed / 1.1, 0, 1)
-    const intensity = MathUtils.clamp((speed - 2.2) / 3, 0, 1)
+    const intensity = d.stroll ? 0 : MathUtils.clamp((speed - 2.2) / 3, 0, 1)
 
     for (const c of CHANNELS) p[c] = 0
     idlePose(p, t)

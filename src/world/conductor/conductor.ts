@@ -1,14 +1,15 @@
 // Input-driven conductor. There is no page scroll: the story position moves only while the
 // reader asks it to (holding ← or →, scrolling, swiping, or holding the on-screen buttons),
 // and always at the same speed. How far or how fast someone scrolls never matters, only
-// whether the input is still going: the moment it stops, he stops. The one exception is a
-// jump already in the air, which lands rather than hanging mid-arc.
+// whether the input is still going: the moment it stops, he stops. The exceptions are the
+// moments that cannot be paused (a scene change, a jump): once he steps into one it plays
+// through to solid ground at the same speed, and the controls wait until it has.
 //
 // The journey begins only from the title screen's "Start the journey" button, which plays
 // the opening on its own. Walking back past the first zone returns to the title screen.
 // Section links teleport: he snaps away in a puff of dust and re-forms at the destination.
 
-import { checkpoints, jumpRanges, resolve, totalLength, zoneWidth } from './timeline'
+import { atomicRanges, checkpoints, resolve, totalLength, zoneWidth } from './timeline'
 
 type Listener = () => void
 type Dir = -1 | 0 | 1
@@ -112,8 +113,8 @@ const wheel = { dir: 0 as Dir, until: 0, lastAt: 0, lastMag: 0, peak: 0, falls: 
 const touch = { id: null as number | null, x: 0, y: 0, dir: 0 as Dir, until: 0 }
 /** The opening walk-in from the title screen. */
 let auto: { target: number } | null = null
-/** Landing a jump the reader let go of mid-air. */
-let carry: Dir = 0
+/** Playing through a moment that cannot be paused: its direction and where it comes to rest. */
+let lock: { dir: 1 | -1; end: number } | null = null
 let teleport: { phase: 'out' | 'in'; start: number; target: number } | null = null
 let running = false
 let frame = 0
@@ -262,7 +263,6 @@ function nudge() {
 export function startJourney() {
   if (conductor.started) return
   conductor.started = true
-  carry = 0
   auto = { target: checkpoints[1] }
   emit({ type: 'jump' })
 }
@@ -274,7 +274,7 @@ export function startJourney() {
 export function teleportTo(u: number) {
   const target = Math.min(Math.max(u, 0), totalLength)
   auto = null
-  carry = 0
+  lock = null
   if (Math.abs(target - conductor.smooth) < 0.02 && !teleport) return
   if (conductor.reducedMotion) {
     land(target)
@@ -286,11 +286,23 @@ export function teleportTo(u: number) {
 function land(target: number) {
   conductor.smooth = target
   conductor.started = target > 0
+  // Never left standing mid-air: a landing inside a jump finishes it.
+  const r = atomicAt(target)
+  lock = r ? { dir: 1, end: restAfter(r, 1) } : null
   emit({ type: 'teleported' })
 }
 
-function insideJump(u: number) {
-  return jumpRanges.some(([a, b]) => u > a + 0.0005 && u < b - 0.0005)
+/** How far past an unpausable moment he comes to rest, so he stands clearly on solid ground. */
+const SETTLE = 0.004
+
+/** The unpausable moment strictly containing `u`, if any. */
+function atomicAt(u: number) {
+  for (const r of atomicRanges) if (u > r[0] + 0.0005 && u < r[1] - 0.0005) return r
+  return null
+}
+
+function restAfter(r: [number, number], dir: 1 | -1) {
+  return dir > 0 ? Math.min(r[1] + SETTLE, totalLength) : Math.max(r[0] - SETTLE, 0)
 }
 
 // ---------- frame ----------
@@ -330,23 +342,25 @@ export function step(now: number) {
   } else if (conductor.freeze) {
     conductor.input = 0
   } else {
-    const want = conductor.started && !plainOpen() ? requested(now) : 0
+    // The controls wait while an unpausable moment plays out.
+    const want = conductor.started && !plainOpen() && !lock ? requested(now) : 0
     conductor.input = want
-    if (want !== 0) {
-      auto = null
-      carry = 0
-    }
+    if (want !== 0) auto = null
 
-    let dir: Dir = want
+    let dir: Dir = lock ? lock.dir : want
     if (!dir && auto) dir = auto.target > conductor.smooth ? 1 : -1
-    // Let go mid-jump: he still lands, at the same speed, then stops.
-    if (!dir && !carry && conductor.velocity !== 0 && insideJump(conductor.smooth)) carry = conductor.direction
-    if (carry && !insideJump(conductor.smooth)) carry = 0
-    if (!dir && carry) dir = carry
 
     if (dir) {
       let next = conductor.smooth + dir * rateAt(conductor.smooth) * dt
-      if (auto && (dir > 0 ? next >= auto.target : next <= auto.target)) {
+      if (lock && (dir > 0 ? next >= lock.end : next <= lock.end)) {
+        next = lock.end
+        lock = null
+      }
+      // Stepping into a scene change or a jump (or landing straight into the next one):
+      // it plays through to solid ground whatever the controls do.
+      const r = lock ? null : atomicAt(next)
+      if (r) lock = { dir, end: restAfter(r, dir) }
+      if (auto && !lock && (dir > 0 ? next >= auto.target : next <= auto.target)) {
         next = auto.target
         auto = null
       }
@@ -356,13 +370,13 @@ export function step(now: number) {
       if (conductor.smooth <= 0) {
         conductor.started = false
         auto = null
-        carry = 0
+        lock = null
       }
     }
   }
 
   if (!Number.isFinite(conductor.smooth)) conductor.smooth = 0
-  conductor.traveling = !!auto || carry !== 0
+  conductor.traveling = !!auto || !!lock
   conductor.velocity = teleport ? 0 : (conductor.smooth - prev) / dt
   frameListeners.forEach((fn) => fn())
 }
@@ -407,7 +421,7 @@ export function startConductor() {
     const setU = (u: number) => {
       teleport = null
       auto = null
-      carry = 0
+      lock = null
       conductor.smooth = Math.min(Math.max(u, 0), totalLength)
       conductor.started = conductor.smooth > 0
     }

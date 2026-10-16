@@ -423,15 +423,20 @@ export function samplePath(zone: ZoneSpec, p: number): PathSample {
   return { x: ox + last.x, y: oy + last.y, arc: -1, glide: -1, landing: 0, ground: oy + last.y, frame: oy + last.y }
 }
 
-/** Jump arcs in story units. Letting go mid-jump still lands him; a glide may hang in the air. */
-export const jumpRanges: [number, number][] = segments.flatMap((seg) => {
-  if (seg.kind !== 'zone') return []
+/**
+ * Moments that cannot be paused once begun, in story units: every transition (a scene
+ * change), and every jump arc. Letting go of the controls inside one does not stop him; he
+ * plays it through to solid ground, and the controls wait. The paragliding zone is the one
+ * place he may hang in the air, so its climbs and glides can pause. The title screen's
+ * stretch-and-fall reaches back to 0, so walking back always ends on the title screen.
+ */
+export const atomicRanges: [number, number][] = segments.flatMap((seg): [number, number][] => {
+  if (seg.kind === 'transition') return [[seg.transition.id === 'stretchFall' ? 0 : seg.start, seg.end]]
+  if (seg.zone.airPose) return []
   const width = zoneWidth(seg.zone)
   const span = seg.end - seg.start
-  return seg.zone.path.flatMap((node, i) => {
+  return seg.zone.path.flatMap((node, i): [number, number][] => {
     if (!node.jump || i === 0) return []
-    const a = seg.zone.path[i - 1].x / width
-    const b = node.x / width
-    return [[seg.start + a * span, seg.start + b * span] as [number, number]]
+    return [[seg.start + (seg.zone.path[i - 1].x / width) * span, seg.start + (node.x / width) * span]]
   })
 })

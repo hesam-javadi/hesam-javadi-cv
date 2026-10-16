@@ -39,6 +39,8 @@ export interface CharacterDriver {
   look: number
   /** True while he is being walked or carried; suppresses idle fidgets. */
   busy: boolean
+  /** Walk, never run, whatever the travel speed (the zones' fixed pace). */
+  stroll: boolean
 }
 
 export const driver: CharacterDriver = {
@@ -62,4 +64,5 @@ export const driver: CharacterDriver = {
   interactive: true,
   look: 1,
   busy: false,
+  stroll: false,
 }
