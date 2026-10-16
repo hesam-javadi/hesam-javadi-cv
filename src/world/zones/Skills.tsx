@@ -3,13 +3,13 @@
 // gold "?" block is a skill category: he hops under it, it bumps, and the skills pop out.
 
 import { useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
 import { Color, Matrix4, type Group, type InstancedMesh } from 'three'
 import { SKILL_BLOCKS, zones } from '../conductor/timeline'
 import { driver } from '../character/driver'
 import { OUTLINE } from '../character/toon'
 import { resume } from '../../data/resume'
 import { Block, Label, Part, clamp01, smooth } from './kit'
+import { useZoneFrame } from './slot'
 
 const ORIGIN = zones.skills.origin
 const CYAN = '#38d6e0'
@@ -27,7 +27,7 @@ function LedField({ racks }: { racks: number[] }) {
   }, [racks])
   const colors = useMemo(() => [new Color(CYAN), new Color(AMBER), new Color('#2b3448'), new Color('#57f2a0')], [])
   const last = useRef(0)
-  useFrame((state) => {
+  useZoneFrame((state) => {
     const mesh = ref.current
     if (!mesh) return
     if (last.current === 0) {
@@ -77,7 +77,7 @@ function SkillBlock({ x, index }: { x: number; index: number }) {
   const used = useRef<Group>(null)
   const group = resume.skills[index]
   const shown = group.skills.slice(0, 3)
-  useFrame((state) => {
+  useZoneFrame((state) => {
     const past = driver.position.x - (ORIGIN[0] + x)
     const hit = clamp01((past + 0.1) / 0.35)
     const bump = past > -0.1 && past < 0.35 ? Math.sin(hit * Math.PI) * 0.22 : 0
@@ -133,7 +133,7 @@ function SkillBlock({ x, index }: { x: number; index: number }) {
 function MessageRabbit() {
   const ref = useRef<Group>(null)
   const stops = useMemo(() => [2.5, 7, 11.5, 16, 20.5], [])
-  useFrame((state) => {
+  useZoneFrame((state) => {
     const g = ref.current
     if (!g) return
     const t = state.clock.elapsedTime * 0.7
@@ -173,7 +173,7 @@ function MessageRabbit() {
 
 function CacheCube() {
   const ref = useRef<Group>(null)
-  useFrame((state) => {
+  useZoneFrame((state) => {
     if (!ref.current) return
     ref.current.rotation.x = state.clock.elapsedTime * 0.5
     ref.current.rotation.y = state.clock.elapsedTime * 0.7
@@ -219,7 +219,7 @@ function DatabaseDrums() {
 
 function Gear() {
   const ref = useRef<Group>(null)
-  useFrame((state) => {
+  useZoneFrame((state) => {
     if (ref.current) ref.current.rotation.z = state.clock.elapsedTime * 0.6
   })
   return (
@@ -245,7 +245,7 @@ function Gear() {
 
 function JobsClock() {
   const hand = useRef<Group>(null)
-  useFrame((state) => {
+  useZoneFrame((state) => {
     if (hand.current) hand.current.rotation.z = -state.clock.elapsedTime * 1.2
   })
   return (

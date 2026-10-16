@@ -58,6 +58,48 @@
   display: block;
 }
 
+.yearIn {
+  animation: year-in 0.45s cubic-bezier(0.3, 1.35, 0.6, 1) both;
+}
+
+.yearOut {
+  position: absolute;
+  inset: 0;
+  animation: year-out 0.3s var(--ease-out) both;
+}
+
+.year[data-dir='back'] {
+  --year-from: -110%;
+  --year-to: 110%;
+}
+
+.year[data-dir='forward'] {
+  --year-from: 110%;
+  --year-to: -110%;
+}
+
+@keyframes year-in {
+  from {
+    translate: 0 var(--year-from);
+    opacity: 0;
+  }
+  to {
+    translate: 0 0;
+    opacity: 1;
+  }
+}
+
+@keyframes year-out {
+  from {
+    translate: 0 0;
+    opacity: 1;
+  }
+  to {
+    translate: 0 var(--year-to);
+    opacity: 0;
+  }
+}
+
 .map {
   justify-self: center;
 }

@@ -1,8 +1,7 @@
 import { useContext, useMemo } from 'react'
-import { Outlines } from '@react-three/drei'
-import { useThree } from '@react-three/fiber'
 import { ExtrudeGeometry, MeshToonMaterial, Shape } from 'three'
-import { toonRamp, OUTLINE, INK } from '../character/toon'
+import { toonRamp, OUTLINE } from '../character/toon'
+import { Ink } from '../character/primitives'
 import { OutlineContext } from '../character/toon'
 
 /**
@@ -23,7 +22,6 @@ export default function Terrain({
   top: string
   face: string
 }) {
-  const dpr = useThree((s) => s.viewport.dpr)
   const outlines = useContext(OutlineContext)
   const geometry = useMemo(() => {
     const shape = new Shape()
@@ -50,7 +48,7 @@ export default function Terrain({
 
   return (
     <mesh geometry={geometry} material={materials}>
-      {outlines && <Outlines thickness={OUTLINE.prop * dpr} color={INK} angle={0} />}
+      {outlines && <Ink px={OUTLINE.prop} smooth />}
     </mesh>
   )
 }

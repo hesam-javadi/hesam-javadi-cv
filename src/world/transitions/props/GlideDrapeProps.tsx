@@ -1,16 +1,16 @@
 import { useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
 import type { Group } from 'three'
 import { driver } from '../../character/driver'
 import { OUTLINE } from '../../character/toon'
 import { WingRig } from '../../fx/Wing'
 import { Part, clamp01, progressOf, range, smooth } from '../../zones/kit'
 import { GLIDE_DRAPE } from '../layout'
+import { useZoneFrame } from '../../zones/slot'
 
 /** The wing during launch and glide. */
 function LaunchWing() {
   const ref = useRef<Group>(null)
-  useFrame(() => {
+  useZoneFrame(() => {
     const g = ref.current
     if (!g) return
     g.position.copy(driver.position)
@@ -33,7 +33,7 @@ function LaunchWing() {
 /** The collapsed wing draped over him like a sheet; he wriggles out from under it. */
 function Drape() {
   const ref = useRef<Group>(null)
-  useFrame((state) => {
+  useZoneFrame((state) => {
     const g = ref.current
     if (!g) return
     const t = progressOf('glideDrape')

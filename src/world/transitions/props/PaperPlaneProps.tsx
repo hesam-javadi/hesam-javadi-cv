@@ -1,13 +1,13 @@
 import { useMemo, useRef } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
-import { Outlines } from '@react-three/drei'
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, Vector3, type Group } from 'three'
 import { driver } from '../../character/driver'
-import { INK, OUTLINE, toonRamp } from '../../character/toon'
+import { OUTLINE, toonRamp } from '../../character/toon'
+import { Ink } from '../../character/primitives'
 import { zones } from '../../conductor/timeline'
 import { Block, lerp, progressOf, range, smooth } from '../../zones/kit'
 import { PAPER_PLANE } from '../layout'
 import { flightPoint } from '../paperPlane'
+import { useZoneFrame } from '../../zones/slot'
 
 const end = new Vector3(zones.contact.origin[0], zones.contact.origin[1], 0)
 const p = new Vector3()
@@ -36,9 +36,8 @@ function usePlaneGeometry() {
 
 function Plane() {
   const ref = useRef<Group>(null)
-  const dpr = useThree((st) => st.viewport.dpr)
   const geometry = usePlaneGeometry()
-  useFrame((state) => {
+  useZoneFrame((state) => {
     const g = ref.current
     if (!g) return
     const t = progressOf('paperPlane')
@@ -72,7 +71,7 @@ function Plane() {
     <group ref={ref} visible={false}>
       <mesh geometry={geometry}>
         <meshToonMaterial color="#fffefa" gradientMap={toonRamp} side={DoubleSide} />
-        <Outlines thickness={OUTLINE.prop * dpr} color={INK} />
+        <Ink px={OUTLINE.prop} />
       </mesh>
     </group>
   )
@@ -83,7 +82,7 @@ function FlyingClothes() {
   const pack = useRef<Group>(null)
   const shirt = useRef<Group>(null)
   const origin = useRef(new Vector3())
-  useFrame(() => {
+  useZoneFrame(() => {
     const t = progressOf('paperPlane')
     const k = range(t, PAPER_PLANE.swap, PAPER_PLANE.swap + 0.25)
     const visible = k > 0 && k < 1
@@ -118,7 +117,7 @@ function FlyingClothes() {
 /** The page lifting off the floor before it folds into the plane. */
 function FoldingPage() {
   const ref = useRef<Group>(null)
-  useFrame(() => {
+  useZoneFrame(() => {
     const g = ref.current
     if (!g) return
     const t = progressOf('paperPlane')

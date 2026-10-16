@@ -1,10 +1,10 @@
 import { useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
 import type { Group, Mesh, MeshBasicMaterial } from 'three'
 import { OUTLINE } from '../../character/toon'
 import { zones } from '../../conductor/timeline'
 import { Block, Label, Part, progressOf, range, smooth } from '../../zones/kit'
 import { MONITOR_PRINT } from '../layout'
+import { useZoneFrame } from '../../zones/slot'
 
 const CYAN = '#38d6e0'
 
@@ -12,7 +12,7 @@ const CYAN = '#38d6e0'
 function Crt() {
   const flash = useRef<Mesh>(null)
   const cursor = useRef<Group>(null)
-  useFrame((state) => {
+  useZoneFrame((state) => {
     const t = progressOf('monitorPrint')
     if (flash.current) {
       const f = Math.sin(range(t, 0.28, 0.46) * Math.PI)
@@ -45,7 +45,7 @@ function Crt() {
 /** An office printer at the academy entrance. */
 function Printer() {
   const sheet = useRef<Group>(null)
-  useFrame(() => {
+  useZoneFrame(() => {
     const t = progressOf('monitorPrint')
     if (!sheet.current) return
     const k = smooth(range(t, 0.42, 0.56))
@@ -72,7 +72,7 @@ function Page() {
   const w = 2.8
   const h = 3.3
   const lines = useMemo(() => Array.from({ length: 11 }, (_, i) => -h / 2 + 0.35 + i * 0.27), [h])
-  useFrame(() => {
+  useZoneFrame(() => {
     const t = progressOf('monitorPrint')
     const g = hinge.current
     if (!g || !page.current) return

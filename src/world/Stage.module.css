@@ -7,6 +7,14 @@
   background: linear-gradient(180deg, var(--sky-top), var(--sky-bottom));
 }
 
+/* The canvas is opaque (the sky is drawn in it); it fades in once it has something to show,
+   with the stage's own gradient behind it until then. */
 .stage canvas {
   touch-action: pan-y;
+  opacity: 0;
+  transition: opacity 0.25s ease-out;
+}
+
+.stage canvas[data-ready='true'] {
+  opacity: 1;
 }

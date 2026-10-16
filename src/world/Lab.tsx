@@ -10,6 +10,7 @@ import CameraRig from './camera/CameraRig'
 import { cameraTarget } from './framing'
 import type { OutfitId } from './conductor/timeline'
 import type { SpecialPose } from './character/pose'
+import InkViewport from './character/InkViewport'
 
 function params() {
   const q = new URLSearchParams(window.location.hash.split('?')[1] ?? '')
@@ -78,6 +79,7 @@ export default function Lab() {
     return (
       <div style={{ position: 'fixed', inset: 0, background: '#eef2f8' }}>
         <Canvas flat dpr={[1, 2]} gl={{ antialias: true }} camera={{ fov: 30, position: [0, 1.6, 15.5] }} onCreated={({ camera }) => camera.lookAt(0, 1, 0)}>
+          <InkViewport />
           <hemisphereLight args={['#ffffff', '#c7d5ea', 1.5]} />
           <directionalLight position={[-4, 9, 7]} intensity={2.1} />
           <ambientLight intensity={0.35} />
@@ -89,6 +91,7 @@ export default function Lab() {
   return (
     <div style={{ position: 'fixed', inset: 0, background: '#eef2f8' }}>
       <Canvas flat dpr={[1, 2]} gl={{ antialias: true }} camera={{ fov: 30, position: [0, 1, 8] }}>
+        <InkViewport />
         <LabDirector />
         <CameraRig />
         <hemisphereLight args={['#ffffff', '#c7d5ea', 1.5]} />

@@ -10,6 +10,7 @@ import RahkarPanel from './panels/RahkarPanel'
 import SkillsPanel from './panels/SkillsPanel'
 import EducationPanel from './panels/EducationPanel'
 import ContactPanel from './panels/ContactPanel'
+import { cssVars } from './cssVars'
 import s from './Journey.module.css'
 
 const panels: Partial<Record<ZoneId, () => ReactNode>> = {
@@ -61,6 +62,7 @@ function ZoneSection({ zone, start, end }: { zone: ZoneSpec; start: number; end:
     el.addEventListener('pointerdown', pause)
     const t = window.setTimeout(findScroller, 600)
 
+    const set = cssVars(el)
     const off = onFrame(() => {
       // Follow what the world shows (smooth), so panels change with the character, not ahead of him.
       const local = (conductor.smooth - start) / (end - start)
@@ -70,7 +72,7 @@ function ZoneSection({ zone, start, end }: { zone: ZoneSpec; start: number; end:
         last = visible
         if (visible === 'true') findScroller()
       }
-      el.style.setProperty('--local', Math.min(Math.max(local, 0), 1).toFixed(4))
+      set('--local', Math.min(Math.max(local, 0), 1).toFixed(4))
       const sc = scroller as HTMLElement | null
       if (sc && visible === 'true' && performance.now() > handsOffUntil) {
         const k = Math.min(Math.max((local - zone.panel[0] - 0.12) / (zone.panel[1] - zone.panel[0] - 0.3), 0), 1)

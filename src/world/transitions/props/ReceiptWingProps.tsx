@@ -1,11 +1,11 @@
 import { useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
 import type { Group } from 'three'
 import { driver } from '../../character/driver'
 import { OUTLINE } from '../../character/toon'
 import { WingRig } from '../../fx/Wing'
 import { Block, Label, Part, clamp01, progressOf, range, smooth } from '../../zones/kit'
 import { RECEIPT_WING } from '../layout'
+import { useZoneFrame } from '../../zones/slot'
 
 const NAVY = '#15324f'
 const MINT = '#3fd0a6'
@@ -33,7 +33,7 @@ function Kiosk() {
 function ReceiptStrip() {
   const ref = useRef<Group>(null)
   const paper = useRef<Group>(null)
-  useFrame((state) => {
+  useZoneFrame((state) => {
     const t = progressOf('receiptWing')
     const g = ref.current
     if (!g || !paper.current) return
@@ -59,7 +59,7 @@ function ReceiptStrip() {
 /** Puffs of cloud that hide the outfit change mid-flight. */
 function Poof() {
   const ref = useRef<Group>(null)
-  useFrame(() => {
+  useZoneFrame(() => {
     const g = ref.current
     if (!g) return
     const t = progressOf('receiptWing')
@@ -87,7 +87,7 @@ function Poof() {
 
 function FlyingWing() {
   const ref = useRef<Group>(null)
-  useFrame(() => {
+  useZoneFrame(() => {
     const g = ref.current
     if (!g) return
     g.position.copy(driver.position)

@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Canvas, advance, useFrame } from '@react-three/fiber'
-import { PerformanceMonitor } from '@react-three/drei'
-import { MathUtils, type AmbientLight, type DirectionalLight, type HemisphereLight, type Mesh } from 'three'
+import { MathUtils, WebGLRenderer, type AmbientLight, type DirectionalLight, type HemisphereLight, type Mesh } from 'three'
 import { direct, world } from './director'
 import { conductor, onFrame, step } from './conductor/conductor'
 import { driver } from './character/driver'
@@ -10,25 +9,26 @@ import CameraRig from './camera/CameraRig'
 import Hesam from './character/Hesam'
 import Zones from './zones/Zones'
 import { OutlineContext } from './character/toon'
+import InkViewport from './character/InkViewport'
 import SpeedLines from './fx/SpeedLines'
 import SnapFx from './fx/SnapFx'
 import { snapScale } from './fx/snap'
+import QualityGovernor from './QualityGovernor'
+import { qualityLevels, startLevel } from './quality'
+import { deviceProfile } from './device'
+import Sky from './Sky'
 import s from './Stage.module.css'
 
-/** Runs the director first each frame, and paints the sky gradient behind the canvas. */
-function Director({ wrap }: { wrap: RefObject<HTMLDivElement | null> }) {
-  const last = useRef('')
+/**
+ * Runs the director first each frame. The canvas is opaque, so it stays invisible until it
+ * has drawn a couple of frames (the stage's CSS sky shows meanwhile), then fades in.
+ */
+function Director() {
+  const frames = useRef(0)
   useFrame((state, delta) => {
     if (import.meta.env.DEV) Object.assign(window, { __scene: state.scene, __gl: state.gl })
     direct(Math.min(delta, 1 / 30))
-    const el = wrap.current
-    if (!el) return
-    const key = world.skyTop.getHexString() + world.skyBottom.getHexString()
-    if (key !== last.current) {
-      el.style.setProperty('--sky-top', `#${world.skyTop.getHexString()}`)
-      el.style.setProperty('--sky-bottom', `#${world.skyBottom.getHexString()}`)
-      last.current = key
-    }
+    if (frames.current < 3 && ++frames.current === 3) state.gl.domElement.dataset.ready = 'true'
   }, -3)
   return null
 }
@@ -116,8 +116,6 @@ function useHeroAnchor() {
   }, [])
 }
 
-const coarse = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
-const MAX_DPR = coarse ? 1.5 : 1.75
 
 // Dev aid: window.__advance(n) runs n conductor + render frames synchronously, so the page
 // can be inspected even when the browser throttles animation frames (hidden or background tab).
@@ -135,38 +133,51 @@ if (import.meta.env.DEV) {
   })
 }
 
+const levels = typeof window === 'undefined' ? [] : qualityLevels()
+const firstLevel = typeof window === 'undefined' ? 0 : startLevel(levels)
+// Multisampling is the costliest pixel work on very old GPUs; there the outlines' own ink
+// carries the edges. Everything else keeps it.
+const antialias = typeof window === 'undefined' || deviceProfile().tier !== 'low'
+
+/**
+ * An opaque drawing buffer (the sky is painted in the scene), so the browser never has to
+ * blend the canvas over the page. three.js always asks for an alpha channel itself, so the
+ * context is created here.
+ */
+function createRenderer(defaults: { canvas: unknown }) {
+  const canvas = defaults.canvas as HTMLCanvasElement
+  const context = canvas.getContext('webgl2', {
+    alpha: false,
+    antialias,
+    depth: true,
+    stencil: false,
+    premultipliedAlpha: true,
+    powerPreference: 'high-performance',
+  })
+  return new WebGLRenderer({ canvas, context: context ?? undefined, antialias, alpha: false, powerPreference: 'high-performance' })
+}
+
 export default function Stage() {
-  const wrap = useRef<HTMLDivElement>(null)
-  // Quality governor: drop the pixel ratio first when frames run long, recover when smooth.
-  const [dpr, setDpr] = useState(MAX_DPR)
-  const [propOutlines, setPropOutlines] = useState(!coarse)
+  const [level, setLevel] = useState(firstLevel)
+  const quality = levels[level] ?? { dpr: 1, outlines: true }
   useHeroAnchor()
   return (
-    <div ref={wrap} className={s.stage} aria-hidden="true">
+    <div className={s.stage} aria-hidden="true">
       <Canvas
         flat
-        dpr={[1, dpr]}
-        gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+        dpr={quality.dpr}
+        gl={createRenderer}
         camera={{ fov: 30, near: 0.1, far: 400, position: [0, 17, 12] }}
       >
-        <PerformanceMonitor
-          onDecline={() => {
-            setDpr(1)
-            setPropOutlines(false)
-          }}
-          onIncline={() => setDpr(MAX_DPR)}
-          flipflops={3}
-          onFallback={() => {
-            setDpr(1)
-            setPropOutlines(false)
-          }}
-        />
-        <Director wrap={wrap} />
+        <QualityGovernor levels={levels} start={firstLevel} onChange={setLevel} />
+        <InkViewport />
+        <Sky />
+        <Director />
         <CameraRig />
         <Lights />
         <Hesam />
         <ContactShadow />
-        <OutlineContext.Provider value={propOutlines}>
+        <OutlineContext.Provider value={quality.outlines}>
           <Zones />
         </OutlineContext.Provider>
         <SpeedLines />

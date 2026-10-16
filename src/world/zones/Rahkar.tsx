@@ -3,12 +3,12 @@
 // a spreadsheet-cell floor (the Google Sheets price script) and the Windows management app.
 
 import { useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
 import { Line } from '@react-three/drei'
 import { Vector3, type Group } from 'three'
 import { zones } from '../conductor/timeline'
 import { OUTLINE } from '../character/toon'
 import { Block, Coin, Label, Part } from './kit'
+import { useZoneFrame } from './slot'
 
 const ORIGIN = zones.rahkar.origin
 const KRAFT = '#c89b6a'
@@ -31,7 +31,7 @@ function Conveyor({ x0, x1, y }: { x0: number; x1: number; y: number }) {
   const parcels = useRef<Group>(null)
   const len = x1 - x0 + 0.5
   const cx = (x0 + x1) / 2
-  useFrame((state) => {
+  useZoneFrame((state) => {
     if (!parcels.current) return
     parcels.current.children.forEach((c, i) => {
       const t = ((state.clock.elapsedTime * 0.25 + i / 3) % 1) * len - len / 2
@@ -118,7 +118,7 @@ function PalletRack({ x }: { x: number }) {
 function Webhook() {
   const trolley = useRef<Group>(null)
   const parcel = useRef<Group>(null)
-  useFrame((state) => {
+  useZoneFrame((state) => {
     const t = state.clock.elapsedTime * 0.18
     const k = (Math.sin(t) + 1) / 2
     if (trolley.current) trolley.current.position.x = 3.6 + k * 17.2

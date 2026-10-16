@@ -1,11 +1,11 @@
 import { useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
 import { Line } from '@react-three/drei'
 import { Vector3, type Group } from 'three'
 import { driver } from '../../character/driver'
 import { OUTLINE } from '../../character/toon'
 import { Block, Label, Part, lerp, progressOf, range, smooth } from '../../zones/kit'
 import { CRANE_HATCH } from '../layout'
+import { useZoneFrame } from '../../zones/slot'
 
 const STEEL = '#3a4250'
 
@@ -15,7 +15,7 @@ function Crane() {
   const ropeEnd = useRef(new Vector3())
   const top = CRANE_HATCH.floorY + 5.4
   const ropeStart = useMemo(() => new Vector3(CRANE_HATCH.hatchX, top - 0.36, 0), [top])
-  useFrame(() => {
+  useZoneFrame(() => {
     const g = hook.current
     if (!g) return
     const t = progressOf('craneHatch')
@@ -47,7 +47,7 @@ function Crane() {
 function Rope({ from, toRef }: { from: Vector3; toRef: { current: Vector3 } }) {
   const pts = useMemo(() => [from.clone(), from.clone().setY(from.y - 1)], [from])
   const line = useRef<{ geometry: { setPositions: (p: number[]) => void } } | null>(null)
-  useFrame(() => {
+  useZoneFrame(() => {
     const l = line.current
     if (!l) return
     const to = toRef.current
@@ -60,7 +60,7 @@ function Rope({ from, toRef }: { from: Vector3; toRef: { current: Vector3 } }) {
 function Hatch() {
   const left = useRef<Group>(null)
   const right = useRef<Group>(null)
-  useFrame(() => {
+  useZoneFrame(() => {
     const t = progressOf('craneHatch')
     const open = smooth(range(t, 0.3, 0.38)) * (1 - smooth(range(t, 0.8, 0.9)))
     if (left.current) left.current.rotation.z = -open * 1.5

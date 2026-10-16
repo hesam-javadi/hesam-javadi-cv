@@ -80,11 +80,14 @@ export default function Hesam() {
 
     if (driver.outfit !== outfit) setOutfit(driver.outfit)
 
-    // Pointer -> look target on a plane just in front of the character.
+    // Pointer -> look target on a plane just in front of the character (title screen only;
+    // elsewhere his head stays with his body, so there is nothing to aim).
     if (pointer.inside) {
       raycaster.setFromCamera(toNdc(pointer.x, pointer.y), state.camera)
-      lookPlane.constant = -(driver.position.z + 1.6)
-      if (raycaster.ray.intersectPlane(lookPlane, hit)) anim.setPointerTarget(hit)
+      if (driver.look > 0) {
+        lookPlane.constant = -(driver.position.z + 1.6)
+        if (raycaster.ray.intersectPlane(lookPlane, hit)) anim.setPointerTarget(hit)
+      }
       const hovering = raycaster.intersectObject(anim.hitProxy, false).length > 0
       anim.setHover(hovering, driver.interactive)
       if (pointer.moved) {

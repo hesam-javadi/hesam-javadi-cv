@@ -4,7 +4,6 @@
 // checklist), a landing field with a target, and other pilots drifting far away.
 
 import { useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
 import type { Group } from 'three'
 import { zones } from '../conductor/timeline'
 import { driver } from '../character/driver'
@@ -13,6 +12,7 @@ import { world } from '../director'
 import { WingRig } from '../fx/Wing'
 import Terrain from './Terrain'
 import { Block, Cloud, Coin, Label, Part, clamp01 } from './kit'
+import { useZoneFrame } from './slot'
 
 const ORIGIN = zones.parbaz.origin
 const GRASS = '#8fd18a'
@@ -23,7 +23,7 @@ const TEAL = '#2bb3a3'
 /** The wing above him, following his position whenever he is airborne here. */
 function PilotWing() {
   const ref = useRef<Group>(null)
-  useFrame(() => {
+  useZoneFrame(() => {
     const g = ref.current
     if (!g) return
     g.position.copy(driver.position)
@@ -39,7 +39,7 @@ function PilotWing() {
 
 function Windsock() {
   const sock = useRef<Group>(null)
-  useFrame((state) => {
+  useZoneFrame((state) => {
     const g = sock.current
     if (!g) return
     // Points downwind; the wind follows the reader's walking direction.
@@ -73,7 +73,7 @@ function Windsock() {
 function ChecklistPost({ x, label }: { x: number; label: string }) {
   const tick = useRef<Group>(null)
   const box = useRef<Group>(null)
-  useFrame(() => {
+  useZoneFrame(() => {
     const done = clamp01((driver.position.x - (ORIGIN[0] + x - 0.6)) / 0.4)
     if (tick.current) {
       tick.current.scale.setScalar(Math.max(0.0001, done))
@@ -105,7 +105,7 @@ function ChecklistPost({ x, label }: { x: number; label: string }) {
 /** A thermal: translucent rings rising in a column. */
 function Thermal({ x, from, to }: { x: number; from: number; to: number }) {
   const rings = useRef<Group>(null)
-  useFrame((state) => {
+  useZoneFrame((state) => {
     if (!rings.current) return
     rings.current.children.forEach((c, i) => {
       const t = (state.clock.elapsedTime * 0.35 + i / 6) % 1
@@ -149,7 +149,7 @@ function CloudPlatform({ x0, x1, y }: { x0: number; x1: number; y: number }) {
 /** Shows the variometer climb rate above him while a thermal lifts him. */
 function VarioReadout() {
   const ref = useRef<Group>(null)
-  useFrame(() => {
+  useZoneFrame(() => {
     const g = ref.current
     if (!g) return
     const climbing = world.zoneId === 'parbaz' && world.wing > 0.2 && driver.position.y > ORIGIN[1] + 0.3 && world.local < 0.5
@@ -199,7 +199,7 @@ function Mountains() {
 /** Other pilots soaring far away. */
 function DistantPilots() {
   const ref = useRef<Group>(null)
-  useFrame((state) => {
+  useZoneFrame((state) => {
     if (!ref.current) return
     ref.current.children.forEach((c, i) => {
       const t = state.clock.elapsedTime * 0.12 + i * 2

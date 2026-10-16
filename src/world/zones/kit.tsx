@@ -3,7 +3,7 @@
 
 import { useMemo, useRef, type ReactNode } from 'react'
 import { Text } from '@react-three/drei'
-import { useFrame, type ThreeElements } from '@react-three/fiber'
+import { type ThreeElements } from '@react-three/fiber'
 import { ExtrudeGeometry, MathUtils, Shape, Vector3, type Group } from 'three'
 import labelFont from '@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-700-normal.woff?url'
 import monoFont from '@fontsource/space-mono/files/space-mono-latin-700-normal.woff?url'
@@ -12,6 +12,7 @@ import { segments, type TransitionId, type ZoneId } from '../conductor/timeline'
 import { driver } from '../character/driver'
 import { Part } from '../character/primitives'
 import { OUTLINE } from '../character/toon'
+import { useZoneFrame } from './slot'
 
 export { Block, Part } from '../character/primitives'
 
@@ -83,7 +84,7 @@ export function Cloud({ scale = 1, color = '#ffffff', outline = OUTLINE.prop, ..
 export function Coin({ x, y, z = 0, color = '#f2c14e', star }: { x: number; y: number; z?: number; color?: string; star?: boolean }) {
   const ref = useRef<Group>(null)
   const worldX = useRef<number | null>(null)
-  useFrame((state) => {
+  useZoneFrame((state) => {
     const g = ref.current
     if (!g) return
     if (worldX.current === null) worldX.current = g.parent ? g.parent.getWorldPosition(tmp).x + x : x
@@ -138,7 +139,7 @@ export function Float({ speed = 1, amount = 0.08, children, ...props }: ThreeEle
   // A stable per-prop phase derived from where it floats, so neighbours don't bob in sync.
   const pos = props.position as [number, number, number] | undefined
   const seed = pos ? pos[0] * 1.37 + pos[1] * 0.71 : 0
-  useFrame((state) => {
+  useZoneFrame((state) => {
     if (!ref.current) return
     ref.current.position.y = Math.sin(state.clock.elapsedTime * speed + seed) * amount
     ref.current.rotation.z = Math.sin(state.clock.elapsedTime * speed * 0.7 + seed) * amount * 0.4

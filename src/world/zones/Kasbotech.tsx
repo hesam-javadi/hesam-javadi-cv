@@ -4,12 +4,12 @@
 // (log management), and a little DigiDental booth.
 
 import { useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
 import { Line } from '@react-three/drei'
 import { CatmullRomCurve3, TubeGeometry, Vector3, type Group, type Mesh } from 'three'
 import { zones } from '../conductor/timeline'
 import { OUTLINE } from '../character/toon'
 import { Block, Coin, Label, Part } from './kit'
+import { useZoneFrame } from './slot'
 
 const ORIGIN = zones.kasbotech.origin
 const GREEN = '#16c784'
@@ -57,7 +57,7 @@ function ChartWall() {
     [],
   )
   const spacing = 4.6
-  useFrame((state) => {
+  useZoneFrame((state) => {
     if (!ticker.current) return
     const total = items.length * spacing
     ticker.current.children.forEach((c, i) => {
@@ -156,7 +156,7 @@ function Services() {
   const geoms = useMemo(() => tubes.map((c) => new TubeGeometry(c, 24, 0.13, 10, false)), [tubes])
   const caps = useRef<(Mesh | null)[]>([])
   const tmp = useMemo(() => new Vector3(), [])
-  useFrame((state) => {
+  useZoneFrame((state) => {
     tubes.forEach((c, i) => {
       for (let k = 0; k < 2; k++) {
         const m = caps.current[i * 2 + k]

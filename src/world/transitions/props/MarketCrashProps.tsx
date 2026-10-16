@@ -1,9 +1,9 @@
 import { useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
 import type { Group } from 'three'
 import { OUTLINE } from '../../character/toon'
 import { Block, Label, Part, lerp, progressOf, range, smooth } from '../../zones/kit'
 import { MARKET_CRASH } from '../layout'
+import { useZoneFrame } from '../../zones/slot'
 
 const RED = '#ea3943'
 const KRAFT = '#c89b6a'
@@ -11,7 +11,7 @@ const KRAFT = '#c89b6a'
 /** The red candle that drops like an elevator. */
 function ElevatorCandle() {
   const ref = useRef<Group>(null)
-  useFrame(() => {
+  useZoneFrame(() => {
     const g = ref.current
     if (!g) return
     const t = progressOf('marketCrash')
@@ -39,7 +39,7 @@ function CrashBox() {
   const flapR = useRef<Group>(null)
   const tape = useRef<Group>(null)
   const stamp = useRef<Group>(null)
-  useFrame(() => {
+  useZoneFrame(() => {
     const t = progressOf('marketCrash')
     const close = smooth(range(t, 0.66, 0.72))
     const ride = smooth(range(t, 0.68, 0.86))

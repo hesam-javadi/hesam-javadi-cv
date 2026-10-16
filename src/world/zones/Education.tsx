@@ -4,13 +4,13 @@
 // (the degree is expected, not finished).
 
 import { useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
 import type { Group } from 'three'
 import { zones } from '../conductor/timeline'
 import { driver } from '../character/driver'
 import { OUTLINE } from '../character/toon'
 import { resume } from '../../data/resume'
 import { Block, Coin, Float, Label, Part, clamp01 } from './kit'
+import { useZoneFrame } from './slot'
 
 const ORIGIN = zones.education.origin
 const PAPER = '#fbfbf7'
@@ -135,7 +135,7 @@ function Chalkboard() {
 /** A school pennant on a pole. */
 function Pennant({ x, title, subtitle, color }: { x: number; title: string; subtitle: string; color: string }) {
   const flag = useRef<Group>(null)
-  useFrame((state) => {
+  useZoneFrame((state) => {
     if (flag.current) flag.current.rotation.y = Math.sin(state.clock.elapsedTime * 2 + x) * 0.12
   })
   return (
@@ -160,7 +160,7 @@ function Pennant({ x, title, subtitle, color }: { x: number; title: string; subt
 function GraduationCap({ year }: { year: string }) {
   const ref = useRef<Group>(null)
   const homeX = 19.6
-  useFrame((state) => {
+  useZoneFrame((state) => {
     const g = ref.current
     if (!g) return
     const near = clamp01((driver.position.x - (ORIGIN[0] + homeX - 3.5)) / 3)

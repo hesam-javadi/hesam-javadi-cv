@@ -2,12 +2,12 @@
 // round-glasses monument (his signature), an oversized coffee mug and a signpost to work.
 
 import { useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
 import type { Group } from 'three'
 import { zones } from '../conductor/timeline'
 import Ground from './Ground'
 import { Block, Cloud, Coin, Float, Label, Part } from './kit'
 import { OUTLINE } from '../character/toon'
+import { useZoneFrame } from './slot'
 
 const DENIM = '#4f79b8'
 const DENIM_LIGHT = '#a9c3e6'
@@ -15,7 +15,7 @@ const MIST = '#dde8f6'
 
 function SpinningCube({ position, size, speed }: { position: [number, number, number]; size: number; speed: number }) {
   const ref = useRef<Group>(null)
-  useFrame((state) => {
+  useZoneFrame((state) => {
     if (!ref.current) return
     ref.current.rotation.x = state.clock.elapsedTime * 0.3 * speed
     ref.current.rotation.y = state.clock.elapsedTime * 0.45 * speed
@@ -57,7 +57,7 @@ function GlassesMonument() {
 
 function Mug() {
   const steam = useRef<Group>(null)
-  useFrame((state) => {
+  useZoneFrame((state) => {
     if (!steam.current) return
     steam.current.children.forEach((c, i) => {
       const t = (state.clock.elapsedTime * 0.5 + i / 3) % 1
@@ -113,7 +113,7 @@ function Signpost() {
 
 function SpawnPad() {
   const ring = useRef<Group>(null)
-  useFrame((state) => {
+  useZoneFrame((state) => {
     if (ring.current) ring.current.rotation.y = state.clock.elapsedTime * 0.6
   })
   return (

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { resume } from '../../data/resume'
 import { screenHead } from '../../world/shared'
 import { onFrame } from '../../world/conductor/conductor'
+import { cssVars } from '../cssVars'
 import s from './AboutPanel.module.css'
 
 const MARGIN = 16
@@ -57,7 +58,11 @@ export default function AboutPanel() {
 
     let lastTracking = ''
     let lastSide = ''
+    const set = cssVars(el)
+    const zone = el.closest<HTMLElement>('[data-visible]')
     const stop = onFrame(() => {
+      // Nothing to place while the About panel is away.
+      if (zone && zone.dataset.visible !== 'true') return
       const tracking = screenHead.visible ? 'true' : 'false'
       if (tracking !== lastTracking) {
         el.dataset.tracking = tracking
@@ -66,8 +71,8 @@ export default function AboutPanel() {
       if (!screenHead.visible) {
         // Not tracking yet (the 3D scene is still loading): rest beside the player card, not on it.
         const below = card.y + card.h + CARD_GAP + size.h <= window.innerHeight - MARGIN
-        el.style.setProperty('--bx', `${below ? card.x : card.x + card.w + CARD_GAP}px`)
-        el.style.setProperty('--by', `${below ? card.y + card.h + CARD_GAP : card.y}px`)
+        set('--bx', `${below ? card.x : card.x + card.w + CARD_GAP}px`)
+        set('--by', `${below ? card.y + card.h + CARD_GAP : card.y}px`)
         return
       }
 
@@ -112,11 +117,11 @@ export default function AboutPanel() {
       const tipX = side === 'right' ? x + OFFSET : x - OFFSET
       const tailX = Math.min(Math.max(tipX - left, 34), Math.max(34, size.w - 34))
 
-      el.style.setProperty('--hx', `${x.toFixed(1)}px`)
-      el.style.setProperty('--hy', `${y.toFixed(1)}px`)
-      el.style.setProperty('--bx', `${left.toFixed(1)}px`)
-      el.style.setProperty('--by', `${top.toFixed(1)}px`)
-      el.style.setProperty('--tx', `${tailX.toFixed(1)}px`)
+      set('--hx', `${x.toFixed(1)}px`)
+      set('--hy', `${y.toFixed(1)}px`)
+      set('--bx', `${left.toFixed(1)}px`)
+      set('--by', `${top.toFixed(1)}px`)
+      set('--tx', `${tailX.toFixed(1)}px`)
     })
 
     return () => {

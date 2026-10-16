@@ -2,13 +2,14 @@
 // skyline at sunset; fireworks launch wherever you click (and on their own when he arrives).
 
 import { useEffect, useMemo, useRef } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useThree } from '@react-three/fiber'
 import { Color, Plane, Raycaster, Vector2, Vector3, type Group, type InstancedMesh, Matrix4 } from 'three'
 import { zones } from '../conductor/timeline'
 import { onWorldEvent } from '../conductor/conductor'
 import { OUTLINE } from '../character/toon'
 import { world } from '../state'
 import { Block, Part } from './kit'
+import { useZoneFrame } from './slot'
 
 const ORIGIN = zones.contact.origin
 const TILE = '#ecd2bf'
@@ -91,7 +92,7 @@ function StringLights() {
 
 function FinishFlag() {
   const flag = useRef<Group>(null)
-  useFrame((state) => {
+  useZoneFrame((state) => {
     if (!flag.current) return
     flag.current.rotation.y = Math.sin(state.clock.elapsedTime * 2.4) * 0.18
     flag.current.rotation.z = Math.sin(state.clock.elapsedTime * 1.7) * 0.04
@@ -235,7 +236,7 @@ function Fireworks() {
     })
   }, [camera, clock, palette])
   const lastAuto = useRef(0)
-  useFrame((state) => {
+  useZoneFrame((state) => {
     const mesh = ref.current
     if (!mesh) return
     const now = state.clock.elapsedTime

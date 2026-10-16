@@ -3,19 +3,13 @@ import Journey from './ui/Journey'
 import Hud from './ui/Hud'
 import PlainResume from './ui/PlainResume'
 import ClickBurst from './ui/ClickBurst'
+import { deviceProfile } from './world/device'
 import WalkHint from './ui/WalkHint'
 import TouchControls from './ui/TouchControls'
 
 const Stage = lazy(() => import('./world/Stage'))
 
-function hasWebGL() {
-  try {
-    const canvas = document.createElement('canvas')
-    return !!(canvas.getContext('webgl2') || canvas.getContext('webgl'))
-  } catch {
-    return false
-  }
-}
+const hasWebGL = () => deviceProfile().webgl
 
 const Lab = import.meta.env.DEV ? lazy(() => import('./world/Lab')) : null
 

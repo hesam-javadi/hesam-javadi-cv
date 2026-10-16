@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
-import { useFrame } from '@react-three/fiber'
 import type { Group, Mesh, MeshBasicMaterial } from 'three'
 import { driver } from '../../character/driver'
 import { Block, Label, Part, lerp, progressOf, range, smooth } from '../../zones/kit'
 import { OUTLINE } from '../../character/toon'
 import { CARD_SWIPE } from '../layout'
+import { useZoneFrame } from '../../zones/slot'
 
 const NAVY = '#15324f'
 const MINT = '#3fd0a6'
@@ -42,7 +42,7 @@ type ScreenState = 'swipe' | 'processing' | 'approved'
 function Terminal() {
   const [screen, setScreen] = useState<ScreenState>('swipe')
   const glow = useRef<Mesh>(null)
-  useFrame((state) => {
+  useZoneFrame((state) => {
     const t = progressOf('cardSwipe')
     const next: ScreenState = t < 0.5 ? 'swipe' : t < 0.62 ? 'processing' : 'approved'
     if (next !== screen) setScreen(next)
@@ -83,7 +83,7 @@ function Terminal() {
 /** The card he rides: slides in, carries him up, then goes into the slot with him. */
 function RideCard() {
   const ref = useRef<Group>(null)
-  useFrame(() => {
+  useZoneFrame(() => {
     const g = ref.current
     if (!g) return
     const t = progressOf('cardSwipe')

@@ -7,8 +7,12 @@ transition. Hold → to walk and ← to walk back (scrolling and swiping do the 
 get on-screen buttons). He always walks at the same speed and stops the moment you let go. He
 reacts to your pointer and your clicks.
 
-React 19, Vite 8, TypeScript, React Three Fiber, drei, framer-motion. Deployed to GitHub Pages
-from `main`.
+React 19, Vite 8, TypeScript, React Three Fiber, drei. Deployed to GitHub Pages from `main`.
+
+Built to run on old phones and laptops too: zones are built once and only the nearby ones are
+in the live scene, boxes and materials are shared, outlines use a handful of shared materials,
+and a quality governor trades resolution (then prop outlines) for frame rate and gives it back
+when the device has room. Devices without WebGL2 get the plain resume.
 
 ## Run it
 

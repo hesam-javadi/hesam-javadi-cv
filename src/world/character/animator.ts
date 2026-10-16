@@ -195,7 +195,8 @@ export class CharacterAnimator {
     // ---- idle fidgets ----
     const idleFor = t - this.lastActivity
     if (d.interactive && !d.busy && !this.reaction && idleFor > 8 && d.arc < 0) {
-      this.trigger(Math.random() < 0.5 ? 'footTap' : 'lookAround')
+      // Looking around turns his head away from his body, so it belongs to the title screen only.
+      this.trigger(d.look > 0 && Math.random() < 0.5 ? 'lookAround' : 'footTap')
       this.lastActivity = t
     }
 
@@ -241,6 +242,12 @@ export class CharacterAnimator {
       this.j.pupilL.position.x = damp(this.j.pupilL.position.x, MathUtils.clamp(residualYaw * 0.06, -0.016, 0.016), 18, dt)
       this.j.pupilR.position.x = this.j.pupilL.position.x
       this.j.pupilL.position.y = damp(this.j.pupilL.position.y, MathUtils.clamp(-pitchTo * 0.03, -0.014, 0.014), 18, dt)
+      this.j.pupilR.position.y = this.j.pupilL.position.y
+    } else {
+      // Not following anything: the eyes settle straight ahead with the head.
+      this.j.pupilL.position.x = damp(this.j.pupilL.position.x, 0, 12, dt)
+      this.j.pupilL.position.y = damp(this.j.pupilL.position.y, 0, 12, dt)
+      this.j.pupilR.position.x = this.j.pupilL.position.x
       this.j.pupilR.position.y = this.j.pupilL.position.y
     }
 

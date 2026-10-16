@@ -4,7 +4,6 @@
 // a payment card. No brand marks; the zone evokes MMS: merchants, terminals, the switch.
 
 import { useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
 import { QuadraticBezierLine } from '@react-three/drei'
 import { Vector3, type Group, type Mesh } from 'three'
 import { zones } from '../conductor/timeline'
@@ -13,6 +12,7 @@ import { OUTLINE } from '../character/toon'
 import Ground from './Ground'
 import { Block, Coin, Float, Label, Part, clamp01, smooth } from './kit'
 import { PaymentCard } from '../transitions/props/CardSwipeProps'
+import { useZoneFrame } from './slot'
 
 const NAVY = '#15324f'
 const MINT = '#3fd0a6'
@@ -44,7 +44,7 @@ function Shop({ spec }: { spec: ShopSpec }) {
   const on = useRef<Group>(null)
   const tag = useRef<Group>(null)
   const sign = useRef<Group>(null)
-  useFrame((state) => {
+  useZoneFrame((state) => {
     const a = activation(spec.x)
     if (off.current) off.current.visible = a < 0.5
     if (on.current) on.current.visible = a >= 0.5
@@ -120,7 +120,7 @@ function SwitchHub() {
     [],
   )
   const tmp = useMemo(() => new Vector3(), [])
-  useFrame((state) => {
+  useZoneFrame((state) => {
     const t = state.clock.elapsedTime
     if (ring.current) ring.current.rotation.y = t * 0.8
     curves.forEach((c, i) => {
@@ -177,7 +177,7 @@ function SwitchHub() {
 function GatewayArch() {
   const glow = useRef<Group>(null)
   const archX = 13.6
-  useFrame((state) => {
+  useZoneFrame((state) => {
     if (!glow.current) return
     // The inner ring swells while he passes through.
     const near = clamp01(1 - Math.abs(driver.position.x - (ORIGIN[0] + archX)) / 1.6)
@@ -219,7 +219,7 @@ function KeypadPlatform() {
       })),
     [],
   )
-  useFrame(() => {
+  useZoneFrame(() => {
     const standing = Math.abs(driver.position.y - 1.1) < 0.06
     layout.forEach((k, i) => {
       const g = keys.current[i]
@@ -253,7 +253,7 @@ function KeypadPlatform() {
 
 function CardPlatform() {
   const ref = useRef<Group>(null)
-  useFrame((state) => {
+  useZoneFrame((state) => {
     if (!ref.current) return
     ref.current.rotation.z = Math.sin(state.clock.elapsedTime * 1.4) * 0.025
   })

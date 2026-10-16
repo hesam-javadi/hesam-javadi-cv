@@ -77,13 +77,32 @@
   padding: 0 0 12px;
   overflow: hidden auto;
   scrollbar-width: thin;
-  filter: drop-shadow(0 10px 14px rgb(0 0 0 / 0.28));
+}
+
+/* The printed strip slides out of the slot. Its soft shadow is a plain layer under the torn
+   paper: a drop-shadow filter on the window re-blurred it on every frame of auto-scroll. */
+.strip {
+  position: relative;
+  width: min(370px, calc(100% - 40px));
+  margin-inline: auto;
+  transform: translateY(-101%);
+  transition: transform 0.5s cubic-bezier(0.55, 0, 0.75, 0.2);
+}
+
+.strip::before {
+  content: '';
+  position: absolute;
+  inset: var(--tooth) 3px;
+  box-shadow: 0 10px 14px rgb(0 0 0 / 0.28);
+}
+
+[data-visible='true'] > .root .strip {
+  transform: translateY(0);
+  transition: transform 0.9s var(--ease-out) 0.08s;
 }
 
 .paper {
   position: relative;
-  width: min(370px, calc(100% - 40px));
-  margin-inline: auto;
   padding: calc(var(--tooth) + 18px) 20px calc(var(--tooth) + 18px);
   background: var(--receipt);
   color: var(--ink-soft);
@@ -101,15 +120,6 @@
     linear-gradient(#000 0 0) center / 100% calc(100% - 2 * var(--tooth)) no-repeat,
     conic-gradient(from 135deg at top, #000 90deg, #0000 0) top left / var(--tooth-w) var(--tooth) repeat-x,
     conic-gradient(from -45deg at bottom, #000 90deg, #0000 0) bottom left / var(--tooth-w) var(--tooth) repeat-x;
-
-  /* Printing: the strip slides down out of the slot; retracts on exit. */
-  transform: translateY(-101%);
-  transition: transform 0.5s cubic-bezier(0.55, 0, 0.75, 0.2);
-}
-
-[data-visible='true'] > .root .paper {
-  transform: translateY(0);
-  transition: transform 0.9s var(--ease-out) 0.08s;
 }
 
 .header {
@@ -267,14 +277,14 @@
     max-height: 46svh;
   }
 
-  .paper {
+  .strip {
     width: min(370px, calc(100% - 24px));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .paper,
-  [data-visible='true'] > .root .paper {
+  .strip,
+  [data-visible='true'] > .root .strip {
     transform: none;
     transition: none;
   }

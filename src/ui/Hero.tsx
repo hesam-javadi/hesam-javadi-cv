@@ -4,6 +4,7 @@ import { conductor, onFrame, onWorldEvent, startJourney } from '../world/conduct
 import { useStarted } from '../world/conductor/hooks'
 import { segments, STRETCH_END } from '../world/conductor/timeline'
 import ArrowIcon from './ArrowIcon'
+import { cssVars } from './cssVars'
 import s from './Hero.module.css'
 
 export default function Hero() {
@@ -15,14 +16,20 @@ export default function Hero() {
     const el = rootRef.current
     if (!el) return
     const stretch = segments[1]
+    const set = cssVars(el)
+    let shown = ''
     return onFrame(() => {
       // 0 while standing, rises through the stretch, 1 once the snap begins.
       const local = (conductor.smooth - stretch.start) / (stretch.end - stretch.start)
       const pull = Math.min(Math.max(local / STRETCH_END, 0), 1)
       const gone = Math.min(Math.max((local - STRETCH_END) / 0.18, 0), 1)
-      el.style.setProperty('--pull', pull.toFixed(4))
-      el.style.setProperty('--gone', gone.toFixed(4))
-      el.style.visibility = gone >= 0.999 ? 'hidden' : 'visible'
+      set('--pull', pull.toFixed(4))
+      set('--gone', gone.toFixed(4))
+      const visibility = gone >= 0.999 ? 'hidden' : 'visible'
+      if (visibility !== shown) {
+        el.style.visibility = visibility
+        shown = visibility
+      }
     })
   }, [])
 

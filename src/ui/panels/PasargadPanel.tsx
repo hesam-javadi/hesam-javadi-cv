@@ -22,58 +22,60 @@ export default function PasargadPanel() {
       </div>
 
       <div className={s.window}>
-        <div className={s.paper}>
-          <header className={s.header}>
-            <h2 id="pasargad-title" className={s.merchant}>
-              {job.company}
-            </h2>
-            <p className={s.meta}>
-              <span>{job.location}</span>
-              {job.mode && <span>{job.mode}</span>}
-            </p>
-            <p className={s.position}>{job.position}</p>
-          </header>
+        <div className={s.strip}>
+          <div className={s.paper}>
+            <header className={s.header}>
+              <h2 id="pasargad-title" className={s.merchant}>
+                {job.company}
+              </h2>
+              <p className={s.meta}>
+                <span>{job.location}</span>
+                {job.mode && <span>{job.mode}</span>}
+              </p>
+              <p className={s.position}>{job.position}</p>
+            </header>
 
-          <hr className={s.rule} />
+            <hr className={s.rule} />
 
-          {job.product && (
-            <p className={s.row}>
-              <span>Product</span>
-              <span className={s.value}>{job.product}</span>
-            </p>
-          )}
+            {job.product && (
+              <p className={s.row}>
+                <span>Product</span>
+                <span className={s.value}>{job.product}</span>
+              </p>
+            )}
 
-          <ul className={s.items}>
-            {items.map((r, i) => (
-              <li key={r} className={s.item} style={{ '--at': at(i) } as CSSProperties}>
-                <span className={s.qty} aria-hidden="true">
-                  x1
-                </span>
-                <span>{r}</span>
-              </li>
-            ))}
-          </ul>
+            <ul className={s.items}>
+              {items.map((r, i) => (
+                <li key={r} className={s.item} style={{ '--at': at(i) } as CSSProperties}>
+                  <span className={s.qty} aria-hidden="true">
+                    x1
+                  </span>
+                  <span>{r}</span>
+                </li>
+              ))}
+            </ul>
 
-          <hr className={s.rule} />
+            <hr className={s.rule} />
 
-          <dl className={s.totals}>
-            <div className={s.total}>
-              <dt>Status</dt>
-              <dd>{job.end === null ? 'Active' : 'Closed'}</dd>
-            </div>
-            <div className={s.row}>
-              <dt>Since</dt>
-              <dd>
-                <time dateTime={monthISO(job.start)}>{job.start}</time>
-              </dd>
-            </div>
-          </dl>
+            <dl className={s.totals}>
+              <div className={s.total}>
+                <dt>Status</dt>
+                <dd>{job.end === null ? 'Active' : 'Closed'}</dd>
+              </div>
+              <div className={s.row}>
+                <dt>Since</dt>
+                <dd>
+                  <time dateTime={monthISO(job.start)}>{job.start}</time>
+                </dd>
+              </div>
+            </dl>
 
-          <div className={s.barcode} aria-hidden="true" />
+            <div className={s.barcode} aria-hidden="true" />
 
-          <span className={s.stamp} aria-hidden="true">
-            APPROVED
-          </span>
+            <span className={s.stamp} aria-hidden="true">
+              APPROVED
+            </span>
+          </div>
         </div>
       </div>
     </article>

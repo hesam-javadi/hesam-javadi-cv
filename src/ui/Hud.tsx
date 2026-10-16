@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
 import { resume } from '../data/resume'
 import { checkpoints, zoneOrder, zones } from '../world/conductor/timeline'
 import { teleportTo } from '../world/conductor/conductor'
@@ -11,14 +10,20 @@ const mapZones = zoneOrder.filter((id) => id !== 'hero')
 export default function Hud({ onOpenPlain, hidden }: { onOpenPlain: () => void; hidden?: boolean }) {
   const active = useActiveZone()
   const activeIndex = zoneOrder.indexOf(active)
-  // Moving forward through the page means moving back in time; the year rolls accordingly.
-  const [prevIndex, setPrevIndex] = useState(activeIndex)
-  const [goingBackInTime, setGoingBackInTime] = useState(true)
-  if (prevIndex !== activeIndex) {
-    setGoingBackInTime(activeIndex > prevIndex)
-    setPrevIndex(activeIndex)
-  }
   const year = zones[active].year
+  // The year rolls like an odometer. Moving forward through the page goes back in time, so
+  // the new year drops in from above and the old one falls out below (and the other way back).
+  const [roll, setRoll] = useState({ year, index: activeIndex, leaving: undefined as string | undefined, back: true, n: 0 })
+  if (roll.index !== activeIndex) {
+    const changed = roll.year !== year
+    setRoll({
+      year,
+      index: activeIndex,
+      leaving: changed ? roll.year : roll.leaving,
+      back: changed ? activeIndex > roll.index : roll.back,
+      n: changed ? roll.n + 1 : roll.n,
+    })
+  }
 
   if (hidden) return null
 
@@ -28,21 +33,22 @@ export default function Hud({ onOpenPlain, hidden }: { onOpenPlain: () => void; 
         HJ
       </button>
 
-      <div className={s.year} aria-live="polite" aria-atomic="true">
-        <AnimatePresence mode="popLayout" initial={false}>
-          {year && (
-            <motion.span
-              key={year}
-              className={s.yearValue}
-              initial={{ y: goingBackInTime ? '-110%' : '110%', opacity: 0 }}
-              animate={{ y: '0%', opacity: 1 }}
-              exit={{ y: goingBackInTime ? '110%' : '-110%', opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-            >
-              {year}
-            </motion.span>
-          )}
-        </AnimatePresence>
+      <div className={s.year} data-dir={roll.back ? 'back' : 'forward'} aria-live="polite" aria-atomic="true">
+        {roll.leaving && (
+          <span
+            key={`out-${roll.n}`}
+            className={`${s.yearValue} ${s.yearOut}`}
+            aria-hidden="true"
+            onAnimationEnd={() => setRoll((r) => ({ ...r, leaving: undefined }))}
+          >
+            {roll.leaving}
+          </span>
+        )}
+        {roll.year && (
+          <span key={`in-${roll.n}`} className={roll.n > 0 ? `${s.yearValue} ${s.yearIn}` : s.yearValue}>
+            {roll.year}
+          </span>
+        )}
       </div>
 
       <nav className={s.map} aria-label="Resume sections">

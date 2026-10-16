@@ -36,8 +36,13 @@ const ctx: TransitionContext = {
   time: 0,
 }
 
+/**
+ * Docked layout: the panel sits along the bottom and he is framed above it. Must match the
+ * CSS breakpoint every panel uses: (max-width: 760px), (max-aspect-ratio: 9/10).
+ */
+const docked = window.matchMedia('(max-width: 760px), (max-aspect-ratio: 9/10)')
 function isPortrait() {
-  return window.innerWidth / window.innerHeight < 0.9
+  return docked.matches
 }
 
 export function heroFraming(out: Framing) {
@@ -92,7 +97,8 @@ function resetDriver() {
   driver.arc = -1
   driver.expression = null
   driver.interactive = true
-  driver.look = 1
+  // He follows the pointer only on the title screen; in the world his head stays with his body.
+  driver.look = 0
   driver.snapYaw = false
   fx.speed = 0
   fx.dirX = 0
@@ -118,6 +124,7 @@ export function direct(dt: number) {
 
     if (zone.id === 'hero') {
       driver.position.set(zone.origin[0], zone.origin[1], 0)
+      driver.look = 1
       driver.scale = HERO_SCALE
       driver.yaw = 0.18
       driver.speed = 0
@@ -157,14 +164,14 @@ export function direct(dt: number) {
       stillFor += dt
     }
     driver.busy = Math.abs(speed) > 0.08 || conductor.traveling
-    // Walking: face the travel direction in a 3/4 view. Standing: turn toward the camera.
+    // Walking: face the travel direction in a 3/4 view. Standing: face the camera.
     const walkingYaw = world.dir * (Math.PI / 2 - 0.42)
-    const restingYaw = world.dir * 0.5
+    const restingYaw = 0
     driver.yaw = stillFor > 0.35 && sample.arc < 0 ? restingYaw : walkingYaw
     if (zone.restPose && local > 0.85 && stillFor > 0.6) {
       driver.special = zone.restPose
       driver.specialWeight = Math.min(1, (stillFor - 0.6) * 2)
-      driver.yaw = 0.25
+      driver.yaw = 0
       driver.expression = 'happy'
     }
     // Portrait leaves little headroom above him, so there the camera rides half of each jump arc.

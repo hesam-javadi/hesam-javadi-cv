@@ -1,10 +1,80 @@
-import { useContext, type ReactNode } from 'react'
-import { Outlines, RoundedBox } from '@react-three/drei'
-import { useThree, type ThreeElements } from '@react-three/fiber'
-import { INK, OUTLINE, OutlineContext, toonRamp } from './toon'
+import { isValidElement, useContext, useLayoutEffect, useRef, type ReactNode } from 'react'
+import type { ThreeElements } from '@react-three/fiber'
+import { BufferGeometry, Mesh, MeshToonMaterial, type Group } from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
+import { OUTLINE, OutlineContext, toonRamp } from './toon'
+import { inkGeometry, inkMaterial, noRaycast } from './ink'
 
 type MeshProps = ThreeElements['mesh']
 
+// ---------- shared resources ----------
+// Hundreds of parts share a handful of colours and box sizes. Sharing one material per colour
+// and one geometry per box size keeps the GPU state small and makes building a zone cheap.
+
+const materials = new Map<string, MeshToonMaterial>()
+
+/** The toon material for a colour, shared by every part of that colour. */
+function toonMaterial(color: string) {
+  let m = materials.get(color)
+  if (!m) {
+    m = new MeshToonMaterial({ color, gradientMap: toonRamp })
+    materials.set(color, m)
+  }
+  return m
+}
+
+const boxes = new Map<string, BufferGeometry>()
+
+/**
+ * A rounded box, cached by size. Corner detail follows the radius: tight corners need fewer
+ * steps. Indexed, with smooth normals at every shared corner, so the ink outline can use it
+ * as it is.
+ */
+function roundedBox(w: number, h: number, d: number, radius: number) {
+  const key = `${w}|${h}|${d}|${radius}`
+  let g = boxes.get(key)
+  if (!g) {
+    const segments = radius < 0.05 ? 2 : radius < 0.15 ? 3 : 4
+    const box = new RoundedBoxGeometry(w, h, d, segments, radius)
+    box.deleteAttribute('uv')
+    g = mergeVertices(box)
+    box.dispose()
+    boxes.set(key, g)
+  }
+  return g
+}
+
+/** Geometries whose normals are already continuous; their outlines need no extra smoothing pass. */
+const SMOOTH = /^(sphere|capsule|torus|tube)Geometry$/
+
+// ---------- ink ----------
+
+/**
+ * An ink outline for its parent mesh, whatever geometry the parent ends up with. `smooth`
+ * shapes reuse their own geometry; hard-edged ones get a shared smoothed hull.
+ */
+export function Ink({ px, smooth = false }: { px: number; smooth?: boolean }) {
+  const ref = useRef<Group>(null)
+  useLayoutEffect(() => {
+    const group = ref.current
+    const parent = group?.parent as Mesh | null | undefined
+    if (!group || !parent?.geometry) return
+    const geometry = inkGeometry(parent.geometry, smooth)
+    const hull = group.children[0] as Mesh | undefined
+    if (hull) {
+      hull.geometry = geometry
+      hull.material = inkMaterial(px)
+      return
+    }
+    const mesh = new Mesh(geometry, inkMaterial(px))
+    mesh.raycast = noRaycast
+    group.add(mesh)
+  })
+  return <group ref={ref} />
+}
+
+// ---------- parts ----------
 
 /** A toon-shaded mesh with an optional ink outline. Children supply the geometry. */
 export function Part({
@@ -13,13 +83,12 @@ export function Part({
   children,
   ...props
 }: MeshProps & { color: string; outline?: number; children?: ReactNode }) {
-  const dpr = useThree((s) => s.viewport.dpr)
   const outlines = useContext(OutlineContext)
+  const smooth = isValidElement(children) && typeof children.type === 'string' && SMOOTH.test(children.type)
   return (
-    <mesh {...props}>
+    <mesh {...props} material={toonMaterial(color)}>
       {children}
-      <meshToonMaterial color={color} gradientMap={toonRamp} />
-      {outlines && outline > 0 && <Outlines thickness={outline * dpr} color={INK} />}
+      {outlines && outline > 0 && <Ink px={outline} smooth={smooth} />}
     </mesh>
   )
 }
@@ -46,12 +115,11 @@ export function Block({
   scale?: Vec3 | number
   name?: string
 }) {
-  const dpr = useThree((s) => s.viewport.dpr)
   const outlines = useContext(OutlineContext)
+  const geometry = roundedBox(size[0], size[1], size[2], radius)
   return (
-    <RoundedBox args={size} radius={radius} smoothness={3} position={position} rotation={rotation} scale={scale} name={name}>
-      <meshToonMaterial color={color} gradientMap={toonRamp} />
-      {outlines && outline > 0 && <Outlines thickness={outline * dpr} color={INK} />}
-    </RoundedBox>
+    <mesh geometry={geometry} material={toonMaterial(color)} position={position} rotation={rotation} scale={scale} name={name}>
+      {outlines && outline > 0 && <mesh geometry={geometry} material={inkMaterial(outline)} raycast={noRaycast} />}
+    </mesh>
   )
 }

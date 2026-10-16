@@ -1,6 +1,7 @@
 import { memo, startTransition, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
-import type { Group } from 'three'
+import type { Group, Object3D } from 'three'
+import { SlotContext, type SlotState } from './slot'
 import { conductor, onFrame } from '../conductor/conductor'
 import { activeZoneAt, resolve, transitions, zoneOrder, type TransitionId, type ZoneId } from '../conductor/timeline'
 import About from './About'
@@ -62,15 +63,38 @@ function nearbyZones(): string {
 
 const buildable = zoneOrder.filter((z) => zoneWorlds[z])
 
-const visibility: Record<string, Group | null> = {}
-const refs: Record<string, (g: Group | null) => void> = {}
-/** A stable ref per slot; a new slot starts hidden until the frame loop decides. */
-function slotRef(id: string) {
-  refs[id] ??= (g) => {
-    if (g && !visibility[id]) g.visible = false
-    visibility[id] = g
-  }
-  return refs[id]
+interface SlotEntry extends SlotState {
+  group: Group | null
+  parent: Object3D | null
+}
+
+const slots: Record<string, SlotEntry> = {}
+const binders: Record<string, (g: Group | null) => void> = {}
+
+/** Stable per-slot state. A new slot starts away from the scene until the frame loop calls it in. */
+function slotState(id: string) {
+  return (slots[id] ??= { active: false, group: null, parent: null })
+}
+
+/** Stable ref callback for a slot's root group: remembers where it lives, then steps it away. */
+function slotBinder(id: string) {
+  return (binders[id] ??= (g) => {
+    const s = slotState(id)
+    s.group = g
+    if (!g) return
+    s.parent = g.parent ?? s.parent
+    if (!s.active) g.removeFromParent()
+  })
+}
+
+/** Bring a slot into the live scene or take it out. Away, three.js never visits its objects. */
+function setActive(s: SlotEntry, on: boolean) {
+  if (s.active === on) return
+  s.active = on
+  const g = s.group
+  if (!g || !s.parent) return
+  if (on) s.parent.add(g)
+  else g.removeFromParent()
 }
 
 /**
@@ -78,7 +102,11 @@ function slotRef(id: string) {
  * re-renders the zone trees themselves (that alone cost 100-250 ms per zone change).
  */
 const Slot = memo(function Slot({ id, render }: { id: string; render: () => ReactNode }) {
-  return <group ref={slotRef(id)}>{render()}</group>
+  return (
+    <SlotContext.Provider value={slotState(id)}>
+      <group ref={slotBinder(id)}>{render()}</group>
+    </SlotContext.Provider>
+  )
 })
 
 const zoneRender = Object.fromEntries(Object.entries(zoneWorlds)) as Record<string, () => ReactNode>
@@ -110,11 +138,11 @@ export default function Zones() {
   }
 
   useFrame(() => {
-    const shown = new Set(near(conductor.smooth))
-    for (const [id, g] of Object.entries(visibility)) {
-      if (!g) continue
-      const [from, to] = id.split('>')
-      g.visible = to ? shown.has(from) && shown.has(to) : shown.has(id)
+    const shown = near(conductor.smooth)
+    for (const id in slots) {
+      const sep = id.indexOf('>')
+      const on = sep < 0 ? shown.includes(id) : shown.includes(id.slice(0, sep)) && shown.includes(id.slice(sep + 1))
+      setActive(slots[id], on)
     }
   }, -1)
 
