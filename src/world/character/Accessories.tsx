@@ -1,5 +1,6 @@
 // Outfit accessories, mounted inside the joint they belong to so they inherit its motion.
-// Head items live in the head slot (origin = skull center, skull radius 0.34), chest items
+// Head items live in the head slot (origin = skull center; drawn for a skull of radius 0.34, the
+// slot narrows them to fit his head), chest items
 // in the chest slot (origin = chest joint; the torso box spans y -0.19..0.31, x ±0.25,
 // z ±0.16), and hand items in each hand's grip.
 
@@ -39,7 +40,7 @@ function Helmet() {
 
 function BackwardsCap() {
   return (
-    <group rotation={[-0.12, Math.PI, 0]}>
+    <group rotation={[-0.12, Math.PI, 0]} scale={[0.88, 1, 0.92]} position={[0, 0, -0.02]}>
       <Part color="#ff8a1f" position={[0, 0.06, 0]} scale={[1.02, 0.9, 1.02]} outline={OUTLINE.head}>
         <sphereGeometry args={[0.37, 32, 16, 0, Math.PI * 2, 0, 1.4]} />
       </Part>

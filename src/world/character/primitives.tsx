@@ -64,10 +64,10 @@ export function Ink({ px, smooth = false }: { px: number; smooth?: boolean }) {
     const hull = group.children[0] as Mesh | undefined
     if (hull) {
       hull.geometry = geometry
-      hull.material = inkMaterial(px)
+      hull.material = inkMaterial(px, smooth)
       return
     }
-    const mesh = new Mesh(geometry, inkMaterial(px))
+    const mesh = new Mesh(geometry, inkMaterial(px, smooth))
     mesh.raycast = noRaycast
     group.add(mesh)
   })
@@ -76,15 +76,19 @@ export function Ink({ px, smooth = false }: { px: number; smooth?: boolean }) {
 
 // ---------- parts ----------
 
-/** A toon-shaded mesh with an optional ink outline. Children supply the geometry. */
+/**
+ * A toon-shaded mesh with an optional ink outline. Children (or `geometry`) supply the shape;
+ * `smooth` says a custom geometry already has continuous normals.
+ */
 export function Part({
   color,
   outline = OUTLINE.body,
+  smooth: smoothShape,
   children,
   ...props
-}: MeshProps & { color: string; outline?: number; children?: ReactNode }) {
+}: MeshProps & { color: string; outline?: number; smooth?: boolean; children?: ReactNode }) {
   const outlines = useContext(OutlineContext)
-  const smooth = isValidElement(children) && typeof children.type === 'string' && SMOOTH.test(children.type)
+  const smooth = smoothShape ?? (isValidElement(children) && typeof children.type === 'string' && SMOOTH.test(children.type))
   return (
     <mesh {...props} material={toonMaterial(color)}>
       {children}

@@ -1,7 +1,13 @@
 // Dev-only character lab: /#lab?outfit=classic&yaw=20&pose=idle&expr=smile&walk=0
+// Face close-up: /#lab?view=0.9&fy=1.78&yaw=0&look=0
+// Head against a photo, orthographic: /#lab?ortho=1&yaw=0&look=0 (1 unit of height = the canvas height);
+// add &clay to see the shapes alone
 // Renders the character big on a neutral backdrop so the model and poses can be judged.
 
 import { Canvas, useFrame } from '@react-three/fiber'
+import { useLayoutEffect, useRef } from 'react'
+import { Mesh, MeshToonMaterial, type Group, type OrthographicCamera } from 'three'
+import { toonRamp } from './character/toon'
 import { driver, type ExpressionId } from './character/driver'
 import Hesam from './character/Hesam'
 import Character from './character/Character'
@@ -22,18 +28,68 @@ function params() {
     walk: Number(q.get('walk') ?? 0),
     arc: Number(q.get('arc') ?? -1),
     view: Number(q.get('view') ?? 2.7),
+    /** Focus height: 1.05 frames the body, about 1.78 the face (with view=0.9). */
+    fy: Number(q.get('fy') ?? 1.05),
     stretch: Number(q.get('stretch') ?? 1),
     look: Number(q.get('look') ?? 1),
     lineup: q.has('lineup'),
     react: q.get('react'),
     rt: Number(q.get('rt') ?? 0.5),
+    /** Clay review: every colour and painted feature replaced by plain grey, outlines kept. */
+    clay: q.has('clay'),
+    /** Orthographic review: the height in world units the canvas shows, centred on `oy`. */
+    ortho: Number(q.get('ortho') ?? 0),
+    oy: Number(q.get('oy') ?? 1.645),
   }
 }
 
+/**
+ * The character in his rest pose (no animator), turned by `yaw`, with the neutral expression's
+ * lids and mouth: nothing moves between captures.
+ */
+function StillCharacter() {
+  const ref = useRef<Group>(null)
+  useFrame(() => {
+    const root = ref.current
+    if (!root) return
+    root.rotation.y = (params().yaw * Math.PI) / 180
+    root.getObjectByName('mouthSmile')?.scale.set(0.8875, 0.645, 1)
+    root.getObjectByName('eyeL')?.scale.set(1, 0.928, 1)
+    root.getObjectByName('eyeR')?.scale.set(1, 0.928, 1)
+  })
+  useLayoutEffect(() => {
+    if (!params().clay || !ref.current) return
+    const clay = new MeshToonMaterial({ color: '#c9c4bd', gradientMap: toonRamp })
+    ref.current.traverse((o) => {
+      if (!(o instanceof Mesh) || !o.material.visible) return
+      if (o.material instanceof MeshToonMaterial || o.material.type === 'MeshBasicMaterial') o.material = clay
+    })
+  }, [])
+  return (
+    <group ref={ref}>
+      <Character outfit={params().outfit} />
+    </group>
+  )
+}
+
+/** A fixed orthographic camera on the head, so renders can be laid over a photo at one scale. */
+function OrthoRig() {
+  useFrame(({ camera, size }) => {
+    const p = params()
+    const cam = camera as OrthographicCamera
+    cam.zoom = size.height / p.ortho
+    cam.position.set(0, p.oy, 10)
+    cam.lookAt(0, p.oy, 0)
+    cam.updateProjectionMatrix()
+  })
+  return null
+}
+
 function LabDirector() {
-  const p = params()
   useFrame((state, dt) => {
-    ;(window as unknown as { __scene: unknown }).__scene = state.scene
+    // Read every frame, so changing the URL hash re-poses the lab without a reload.
+    const p = params()
+    Object.assign(window as unknown as Record<string, unknown>, { __scene: state.scene, __gl: state.gl, __camera: state.camera })
     driver.position.set(0, 0, 0)
     driver.outfit = p.outfit
     driver.yaw = (p.yaw * Math.PI) / 180
@@ -49,7 +105,7 @@ function LabDirector() {
     driver.armStretch = 1 + (p.stretch - 1) * 0.3
     driver.look = p.look
     driver.interactive = true
-    cameraTarget.focus.set(0, 1.05, 0)
+    cameraTarget.focus.set(0, p.fy, 0)
     cameraTarget.view = p.view
     cameraTarget.ndcX = 0
     cameraTarget.ndcY = 0
@@ -90,14 +146,14 @@ export default function Lab() {
   }
   return (
     <div style={{ position: 'fixed', inset: 0, background: '#eef2f8' }}>
-      <Canvas flat dpr={[1, 2]} gl={{ antialias: true }} camera={{ fov: 30, position: [0, 1, 8] }}>
+      <Canvas flat dpr={[1, 2]} gl={{ antialias: true }} orthographic={p.ortho > 0} camera={p.ortho > 0 ? { position: [0, p.oy, 10] } : { fov: 30, position: [0, 1, 8] }}>
         <InkViewport />
         <LabDirector />
-        <CameraRig />
+        {p.ortho > 0 ? <OrthoRig /> : <CameraRig />}
         <hemisphereLight args={['#ffffff', '#c7d5ea', 1.5]} />
         <directionalLight position={[-4, 9, 7]} intensity={2.1} />
         <ambientLight intensity={0.35} />
-        <Hesam />
+        {p.ortho > 0 ? <StillCharacter /> : <Hesam />}
       </Canvas>
     </div>
   )

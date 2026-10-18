@@ -16,11 +16,22 @@ const vertexShader = /* glsl */ `
   uniform float thickness;
   uniform vec2 size;
   void main() {
-    vec4 clipPosition = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
+    vec4 clipPosition = projectionMatrix * viewPosition;
     vec4 clipNormal = projectionMatrix * modelViewMatrix * vec4(normal, 0.0);
+    float push = 1.0;
+    #ifdef FACING_FADE
+      // Only push where the surface turns away from the eye, which is where the line shows. Where
+      // it faces the eye, the push direction is unstable and folds tiny triangles over, leaving
+      // black specks on the surface.
+      vec3 viewNormal = normalize((modelViewMatrix * vec4(normal, 0.0)).xyz);
+      vec3 toEye = projectionMatrix[2][3] == 0.0 ? vec3(0.0, 0.0, 1.0) : normalize(-viewPosition.xyz);
+      push = 1.0 - smoothstep(0.25, 0.55, dot(viewNormal, toEye));
+    #endif
     // Push the back faces out along the normal by a fixed number of pixels on screen.
-    vec2 offset = normalize(clipNormal.xy) * thickness / size * clipPosition.w * 2.0;
-    clipPosition.xy += offset;
+    float len = length(clipNormal.xy);
+    vec2 dir = len > 1e-6 ? clipNormal.xy / len : vec2(0.0);
+    clipPosition.xy += dir * push * thickness / size * clipPosition.w * 2.0;
     gl_Position = clipPosition;
   }
 `
@@ -32,19 +43,25 @@ const fragmentShader = /* glsl */ `
   }
 `
 
-const materials = new Map<number, ShaderMaterial>()
+const materials = new Map<string, ShaderMaterial>()
 
-/** The ink material for a line weight in CSS pixels. */
-export function inkMaterial(px: number) {
-  let m = materials.get(px)
+/**
+ * The ink material for a line weight in CSS pixels. Smooth shapes (true normals) push only where
+ * they turn away from the eye; hard-edged hulls carry averaged corner normals that never turn
+ * fully away, so they keep the plain push.
+ */
+export function inkMaterial(px: number, smooth = false) {
+  const key = `${px}|${smooth}`
+  let m = materials.get(key)
   if (!m) {
     m = new ShaderMaterial({
       uniforms: { thickness: { value: px }, size: inkSize, color: { value: new Color(INK) } },
       vertexShader,
       fragmentShader,
       side: BackSide,
+      defines: smooth ? { FACING_FADE: '' } : {},
     })
-    materials.set(px, m)
+    materials.set(key, m)
   }
   return m
 }

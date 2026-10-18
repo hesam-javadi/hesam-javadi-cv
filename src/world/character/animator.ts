@@ -20,6 +20,7 @@ import {
   type ReactionId,
 } from './pose'
 import type { CharacterDriver, ExpressionId } from './driver'
+import { BROW_Y } from './face'
 
 /** Walk cycles per second at the zones' pace: a brisk walk (two steps per cycle). */
 const STROLL_CADENCE = 2.1
@@ -362,8 +363,8 @@ export class CharacterAnimator {
     this.j.eyeR.scale.y = eyeY
 
     const j = this.j
-    j.browL.position.y = 0.31 + 0.168 + e.browRaise
-    j.browR.position.y = 0.31 + 0.168 + e.browRaise
+    j.browL.position.y = BROW_Y + e.browRaise
+    j.browR.position.y = BROW_Y + e.browRaise
     j.browL.rotation.z = e.browTilt
     j.browR.rotation.z = -e.browTilt
 

@@ -93,9 +93,20 @@ export const outfits: Record<OutfitId, Outfit> = {
 export const hidesHair = (o: Outfit) => o.accessories.some((a) => a === 'helmet' || a === 'cap')
 export const GLOVE = '#26313f'
 
-export const SKIN = '#e9b48c'
-export const SKIN_SHADE = '#d79c74'
-export const HAIR = '#4a3222'
-export const HAIR_FADE = '#86695a'
-export const BEARD = '#3d2b20'
-export const LIP = '#8a4436'
+export const SKIN = '#e4aa86'
+export const SKIN_SHADE = '#cc9070'
+export const HAIR = '#36261d'
+/** The short sides: the same dark hair, a touch lighter where the skin shows through. */
+export const HAIR_FADE = '#4a392e'
+/** Sheen on the combed top. */
+export const HAIR_LIGHT = '#433025'
+/** His brows are darker than his hair. */
+export const BROW = '#22170f'
+export const BEARD = '#36271e'
+/** Along the top of the beard, where it grows sparser and the skin shows through. */
+export const BEARD_SOFT = '#5c4434'
+/** The moustache, where his beard is densest. */
+export const BEARD_DARK = '#221812'
+export const LIP = '#c4766a'
+/** The line between his lips. */
+export const MOUTH = '#5c2620'
