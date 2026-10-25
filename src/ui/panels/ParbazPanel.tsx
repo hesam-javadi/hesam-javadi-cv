@@ -30,7 +30,7 @@ function Wing() {
 /** Parbaz: a paragliding pilot's flight logbook, open to a page. */
 export default function ParbazPanel() {
   const job = experienceById('parbaz')
-  const rows = job.responsibilities
+  const rows = job.highlights
   const at = (i: number) => (rows.length > 1 ? 0.1 + (i * 0.35) / (rows.length - 1) : 0.1)
 
   return (
@@ -38,11 +38,11 @@ export default function ParbazPanel() {
       <div className={s.page}>
         <header className={s.header}>
           <p className={s.label}>Flight log</p>
-          <h2 id="parbaz-title" className={s.company}>
+          <h2 id="parbaz-title" className={`${s.company} tagged`}>
             {job.company}
           </h2>
-          <p className={s.line}>{job.position}</p>
-          <p className={s.line}>{formatPeriod(job.start, job.end)}</p>
+          <p className={`${s.line} tagged`}>{job.position}</p>
+          <p className={`${s.line} tagged`}>{formatPeriod(job.start, job.end)}</p>
           <Wing />
         </header>
 

@@ -5,6 +5,7 @@
 .sticky {
   --pull: 0;
   --gone: 0;
+  --attention: 0;
   /* Fixed rather than sticky so the copy holds still through the whole stretch and snap. */
   position: fixed;
   inset: 0;
@@ -15,7 +16,19 @@
   pointer-events: none;
 }
 
+/* While the reader scrolls before starting, everything but the Start button dims. */
+.sticky::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(14 20 32 / 0.55);
+  opacity: calc(var(--attention) * (1 - var(--gone)));
+  pointer-events: none;
+}
+
 .copy {
+  position: relative;
+  z-index: 1;
   align-self: start;
   display: grid;
   gap: 22px;
@@ -32,6 +45,7 @@
   letter-spacing: -0.015em;
   font-variation-settings: 'opsz' 48;
   color: var(--ink-soft);
+  opacity: calc(1 - var(--attention) * 0.8);
 }
 
 /* The way in: a big Start button. The journey begins only from here. */
@@ -53,7 +67,12 @@
   pointer-events: none;
 }
 
+.buttonWrap {
+  position: relative;
+}
+
 .startButton {
+  position: relative;
   appearance: none;
   display: inline-flex;
   align-items: center;
@@ -73,6 +92,36 @@
   transition:
     translate 0.12s var(--ease-out),
     box-shadow 0.12s var(--ease-out);
+}
+
+/* While prompting, the button swells a little and rings like a bell. */
+.sticky[data-prompt='true'] .startButton {
+  scale: calc(1 + var(--attention) * 0.05);
+}
+
+.startButton::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 4px solid var(--sun);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sticky[data-prompt='true'] .startButton::after {
+  animation: ring 1.3s var(--ease-out) infinite;
+}
+
+@keyframes ring {
+  0% {
+    inset: -4px;
+    opacity: var(--attention);
+  }
+  100% {
+    inset: -22px;
+    opacity: 0;
+  }
 }
 
 .startButton:hover {
@@ -133,9 +182,74 @@
   }
 }
 
+/* A handwritten note beside the button, pointing at it. */
+.callout {
+  position: absolute;
+  left: calc(100% + 18px);
+  top: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: clamp(1.6rem, 1.2rem + 1vw, 2.2rem);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--paper);
+  opacity: var(--attention);
+  translate: calc((1 - var(--attention)) * 14px) -50%;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.sticky[data-prompt='true'] .callout {
+  visibility: visible;
+}
+
+.calloutArrow {
+  flex: none;
+  width: 64px;
+  height: 40px;
+  fill: none;
+  stroke: var(--sun);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sticky[data-prompt='true'] .calloutArrow {
+  animation: poke 0.9s var(--ease-out) infinite alternate;
+}
+
+@keyframes poke {
+  to {
+    translate: -8px 0;
+  }
+}
+
+@keyframes poke-up {
+  to {
+    translate: 0 -8px;
+  }
+}
+
+.calloutTouch {
+  display: none;
+}
+
+:root[data-touch='true'] .calloutKeys {
+  display: none;
+}
+
+:root[data-touch='true'] .calloutTouch {
+  display: inline;
+}
+
 .how {
   margin: 0;
   max-width: 44ch;
+  opacity: calc(1 - var(--attention) * 0.85);
   color: var(--ink-muted);
   font-size: var(--step-0);
   line-height: 1.7;
@@ -198,7 +312,7 @@
   /* The letters squash a little as the character's legs pull down through them. */
   transform-origin: 0 100%;
   transform: scaleY(calc(1 - var(--pull) * 0.06));
-  opacity: calc(1 - var(--gone));
+  opacity: calc((1 - var(--gone)) * (1 - var(--attention) * 0.7));
 }
 
 .line {
@@ -237,6 +351,25 @@
   .startButton {
     font-size: clamp(1.45rem, 1rem + 2.4vw, 2.2rem);
   }
+  /* No room beside the button: the note hangs below it, its arrow pointing up. */
+  .callout {
+    left: 12%;
+    top: calc(100% + 10px);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    font-size: 1.75rem;
+    translate: 0 calc((1 - var(--attention)) * -10px);
+  }
+  .calloutArrow {
+    rotate: 90deg;
+    width: 48px;
+    height: 30px;
+    margin-left: -6px;
+  }
+  .sticky[data-prompt='true'] .calloutArrow {
+    animation-name: poke-up;
+  }
   .how {
     font-size: var(--step--1);
   }
@@ -247,5 +380,24 @@
   }
   .line:last-child {
     padding-left: 0.32em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sticky[data-prompt='true'] .startButton {
+    scale: none;
+  }
+  .sticky[data-prompt='true'] .startButton::after,
+  .sticky[data-prompt='true'] .calloutArrow {
+    animation: none;
+  }
+  .callout {
+    translate: 0 -50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and ((max-width: 760px) or (max-aspect-ratio: 9/10)) {
+  .callout {
+    translate: none;
   }
 }

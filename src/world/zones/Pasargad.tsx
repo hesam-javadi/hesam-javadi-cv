@@ -1,7 +1,9 @@
-// Pasargad Electronic Payment: a merchant street. Shops register as he walks past (their
-// POS approves and a "Registered" tag pops), the Shaparak switch sends pulses to them,
-// he walks through the IPG gateway arch, presses a giant POS keypad underfoot and rides
-// a payment card. No brand marks; the zone evokes MMS: merchants, terminals, the switch.
+// Pasargad Electronic Payment: the back office of MMS, the Merchant Management System.
+// He walks past the system's onboarding screens, one per step of a merchant's registration
+// (request, identity check, Shaparak, terminal); each step turns green as he passes. The
+// Shaparak switch sends pulses to them, server racks hum in between, he walks through the
+// API gateway arch, presses a giant POS keypad underfoot and rides a payment card. The
+// merchants are the system's records on screen, never shops he works in. No brand marks.
 
 import { useMemo, useRef } from 'react'
 import { QuadraticBezierLine } from '@react-three/drei'
@@ -19,102 +21,104 @@ const MINT = '#3fd0a6'
 const GOLD = '#f2c14e'
 const ORIGIN = zones.pasargad.origin
 
-interface ShopSpec {
+interface StepSpec {
   x: number
-  name: string
-  awning: [string, string]
-  wall: string
-  door: string
+  /** The workflow step this screen shows. */
+  title: string
+  /** The record it is working on. */
+  detail: string
+  /** The status it reaches once he passes. */
+  done: string
 }
 
-const SHOPS: ShopSpec[] = [
-  { x: 1.4, name: 'Bakery', awning: [GOLD, '#ffffff'], wall: '#fff3df', door: '#c26a3d' },
-  { x: 7.9, name: 'Books', awning: [MINT, '#ffffff'], wall: '#eaf6ff', door: NAVY },
-  { x: 19.0, name: 'Café', awning: ['#ff7a59', '#ffffff'], wall: '#fff0ea', door: '#6b4a32' },
-  { x: 24.7, name: 'Flowers', awning: ['#e889b4', '#ffffff'], wall: '#fbeff6', door: '#3a7d5a' },
+const STEPS: StepSpec[] = [
+  { x: 1.4, title: 'New merchant', detail: 'Request #1042', done: 'Received' },
+  { x: 7.9, title: 'Identity check', detail: 'Shahkar + Sayah', done: 'Verified' },
+  { x: 19.0, title: 'Registration', detail: 'Sent to Shaparak', done: 'Approved' },
+  { x: 24.7, title: 'POS terminal', detail: 'Terminal 1042', done: 'Active' },
 ]
-const SHOP_Z = -3.4
+const SCREEN_Z = -3.4
 const HUB = new Vector3(13.6, 6.2, -8.5)
 
-/** 0..1 how "registered" a shop is: rises as the character walks past its door. */
+/** 0..1 how far a workflow step has gone: rises as the character walks past its screen. */
 const activation = (localX: number) => clamp01((driver.position.x - (ORIGIN[0] + localX - 1.4)) / 0.6)
 
-function Shop({ spec }: { spec: ShopSpec }) {
-  const off = useRef<Group>(null)
-  const on = useRef<Group>(null)
-  const tag = useRef<Group>(null)
-  const sign = useRef<Group>(null)
+/** One onboarding step on a big MMS screen: pending until he walks past, then done. */
+function WorkflowScreen({ spec }: { spec: StepSpec }) {
+  const pending = useRef<Group>(null)
+  const done = useRef<Group>(null)
+  const tick = useRef<Group>(null)
+  const spinner = useRef<Group>(null)
   useZoneFrame((state) => {
     const a = activation(spec.x)
-    if (off.current) off.current.visible = a < 0.5
-    if (on.current) on.current.visible = a >= 0.5
-    if (tag.current) {
+    const t = state.clock.elapsedTime
+    if (pending.current) pending.current.visible = a < 0.5
+    if (done.current) done.current.visible = a >= 0.5
+    if (spinner.current) spinner.current.rotation.z = -t * 3
+    if (tick.current) {
       const pop = smooth(a)
-      tag.current.scale.setScalar(Math.max(0.0001, pop * (1 + Math.sin(state.clock.elapsedTime * 3) * 0.04)))
-      tag.current.visible = a > 0.01
+      tick.current.scale.setScalar(Math.max(0.0001, pop * (1 + Math.sin(t * 3) * 0.04)))
+      tick.current.visible = a > 0.01
     }
-    if (sign.current) sign.current.position.y = 2.4 + (a >= 0.5 ? Math.sin(state.clock.elapsedTime * 2.2) * 0.02 : 0)
   })
   return (
-    <group position={[spec.x, 0, SHOP_Z]}>
-      <Block size={[3.6, 2.8, 1.4]} radius={0.12} color={spec.wall} position={[0, 1.4, 0]} />
-      <Block size={[3.8, 0.24, 1.55]} radius={0.06} color={NAVY} position={[0, 2.86, 0]} />
-      {/* awning stripes */}
-      {Array.from({ length: 6 }, (_, i) => (
-        <Block
-          key={i}
-          size={[0.6, 0.06, 0.75]}
-          radius={0.02}
-          color={spec.awning[i % 2]}
-          position={[-1.5 + i * 0.6, 1.98, 0.98]}
-          rotation={[0.42, 0, 0]}
-          outline={i === 0 || i === 5 ? OUTLINE.small : 0}
-        />
-      ))}
-      {/* window with counter and the shop's terminal */}
-      <Block size={[1.65, 1.0, 0.05]} radius={0.05} color="#cfe7f3" position={[-0.7, 1.12, 0.72]} />
-      <Block size={[1.45, 0.12, 0.22]} radius={0.03} color="#ffffff" position={[-0.7, 0.8, 0.76]} outline={OUTLINE.small} />
-      <group position={[-0.45, 1.0, 0.8]}>
-        <Block size={[0.24, 0.32, 0.14]} radius={0.04} color={NAVY} />
-        <group ref={off} position={[0, 0.06, 0.075]}>
-          <Block size={[0.17, 0.1, 0.01]} radius={0.01} color="#0d1b2a" outline={0} />
-        </group>
-        <group ref={on} position={[0, 0.06, 0.075]} visible={false}>
-          <Block size={[0.17, 0.1, 0.01]} radius={0.01} color={MINT} outline={0} />
-        </group>
-      </group>
-      {/* door */}
-      <Block size={[0.78, 1.55, 0.05]} radius={0.05} color={spec.door} position={[1.05, 0.78, 0.72]} />
-      <Part color={GOLD} position={[0.8, 0.8, 0.76]} outline={0}>
-        <sphereGeometry args={[0.04, 8, 6]} />
+    <group position={[spec.x, 0, SCREEN_Z]}>
+      {/* stand */}
+      <Part color={NAVY} position={[0, 0.5, 0]} outline={OUTLINE.small}>
+        <cylinderGeometry args={[0.09, 0.12, 1.0, 10]} />
       </Part>
-      {/* sign */}
-      <group ref={sign} position={[0, 2.4, 0.74]}>
-        <Block size={[2.0, 0.42, 0.08]} radius={0.06} color="#ffffff" />
-        <Label ink position={[0, 0, 0.05]} fontSize={0.22}>
-          {spec.name}
+      <Block size={[1.4, 0.12, 0.7]} radius={0.05} color={NAVY} position={[0, 0.06, 0]} />
+      {/* bezel, screen and the app's title bar */}
+      <Block size={[3.5, 2.2, 0.22]} radius={0.12} color={NAVY} position={[0, 1.95, 0]} />
+      <Block size={[3.2, 1.9, 0.04]} radius={0.06} color="#0d1b2a" position={[0, 1.95, 0.12]} outline={0} />
+      <Block size={[3.2, 0.36, 0.05]} radius={0.04} color="#1c3b5a" position={[0, 2.72, 0.13]} outline={0} />
+      <Label mono position={[-1.2, 2.72, 0.17]} fontSize={0.15} color={MINT} outlineWidth={0} anchorX="left">
+        MMS
+      </Label>
+      <Label position={[0, 2.25, 0.17]} fontSize={0.3} color="#ffffff" outlineWidth={0}>
+        {spec.title}
+      </Label>
+      <Label mono position={[0, 1.88, 0.17]} fontSize={0.17} color="#8fb3c9" outlineWidth={0}>
+        {spec.detail}
+      </Label>
+      {/* status chip: pending with a spinner, then done */}
+      <group ref={pending} position={[0, 1.38, 0.15]}>
+        <Block size={[1.7, 0.4, 0.04]} radius={0.18} color="#2a3f55" outline={0} />
+        <group ref={spinner} position={[-0.55, 0, 0.03]}>
+          <Block size={[0.2, 0.05, 0.02]} radius={0.02} color={GOLD} position={[0.06, 0, 0]} outline={0} />
+          <Block size={[0.05, 0.2, 0.02]} radius={0.02} color={GOLD} position={[0, 0.06, 0]} outline={0} />
+        </group>
+        <Label mono position={[0.15, 0, 0.04]} fontSize={0.16} color={GOLD} outlineWidth={0}>
+          Pending
         </Label>
       </group>
-      {/* merchant registered */}
-      <group ref={tag} position={[0, 3.55, 0.6]} visible={false}>
-        <Block size={[1.6, 0.42, 0.08]} radius={0.2} color={MINT} />
-        <Label ink position={[0, 0, 0.05]} fontSize={0.19}>
-          Registered
+      <group ref={done} position={[0, 1.38, 0.15]} visible={false}>
+        <Block size={[1.7, 0.4, 0.04]} radius={0.18} color={MINT} outline={0} />
+        <Label mono position={[0, 0, 0.04]} fontSize={0.17} color={NAVY} outlineWidth={0}>
+          {spec.done}
         </Label>
+      </group>
+      {/* the step's check pops up over the screen */}
+      <group ref={tick} position={[1.55, 3.15, 0.3]} visible={false}>
+        <Part color={MINT} rotation={[Math.PI / 2, 0, 0]} outline={OUTLINE.small}>
+          <cylinderGeometry args={[0.34, 0.34, 0.1, 24]} />
+        </Part>
+        <Block size={[0.09, 0.2, 0.04]} radius={0.02} color="#ffffff" position={[-0.07, -0.03, 0.07]} rotation={[0, 0, 0.8]} outline={0} />
+        <Block size={[0.09, 0.36, 0.04]} radius={0.02} color="#ffffff" position={[0.07, 0.03, 0.07]} rotation={[0, 0, -0.6]} outline={0} />
       </group>
     </group>
   )
 }
 
-/** The national switch: a tower that sends a pulse down a cable to every registered shop. */
+/** The national switch: a tower that sends a pulse down a cable to every finished step. */
 function SwitchHub() {
   const ring = useRef<Group>(null)
   const pulses = useRef<(Mesh | null)[]>([])
   const curves = useMemo(
     () =>
-      SHOPS.map((s) => {
-        const end = new Vector3(s.x, 3.0, SHOP_Z)
-        const mid = new Vector3((HUB.x + s.x) / 2, Math.max(HUB.y, 3) + 1.4, (HUB.z + SHOP_Z) / 2)
+      STEPS.map((s) => {
+        const end = new Vector3(s.x, 3.05, SCREEN_Z)
+        const mid = new Vector3((HUB.x + s.x) / 2, Math.max(HUB.y, 3) + 1.4, (HUB.z + SCREEN_Z) / 2)
         return { start: HUB.clone(), mid, end }
       }),
     [],
@@ -126,7 +130,7 @@ function SwitchHub() {
     curves.forEach((c, i) => {
       const m = pulses.current[i]
       if (!m) return
-      const a = activation(SHOPS[i].x)
+      const a = activation(STEPS[i].x)
       m.visible = a >= 0.5
       if (!m.visible) return
       const k = (t * 0.6 + i * 0.27) % 1
@@ -173,7 +177,7 @@ function SwitchHub() {
   )
 }
 
-/** The internet payment gateway as a literal gateway he walks through. */
+/** The system's API as a literal gateway he walks through. */
 function GatewayArch() {
   const glow = useRef<Group>(null)
   const archX = 13.6
@@ -199,7 +203,7 @@ function GatewayArch() {
       <group position={[0, 2.15, 0]}>
         <Block size={[0.9, 0.42, 0.1]} radius={0.18} color="#ffffff" />
         <Label ink position={[0, 0, 0.06]} fontSize={0.24}>
-          IPG
+          API
         </Label>
       </group>
     </group>
@@ -266,18 +270,26 @@ function CardPlatform() {
   )
 }
 
-function Lamp({ x }: { x: number }) {
+/** A server rack humming between the screens, its lights blinking out of step. */
+function ServerRack({ x }: { x: number }) {
+  const leds = useRef<Group>(null)
+  useZoneFrame((state) => {
+    leds.current?.children.forEach((c, i) => {
+      c.visible = Math.sin(state.clock.elapsedTime * (2.1 + (i % 3) * 0.9) + x + i * 1.7) > -0.3
+    })
+  })
   return (
     <group position={[x, 0, -1.9]}>
-      <Part color={NAVY} position={[0, 1.3, 0]} outline={OUTLINE.small}>
-        <cylinderGeometry args={[0.05, 0.07, 2.6, 8]} />
-      </Part>
-      <Part color={NAVY} position={[0.2, 2.6, 0]} rotation={[0, 0, Math.PI / 2]} outline={OUTLINE.small}>
-        <cylinderGeometry args={[0.035, 0.035, 0.45, 6]} />
-      </Part>
-      <Part color="#fff3c4" position={[0.4, 2.5, 0]} outline={OUTLINE.small}>
-        <sphereGeometry args={[0.16, 14, 10]} />
-      </Part>
+      <Block size={[0.9, 2.3, 0.7]} radius={0.08} color={NAVY} position={[0, 1.15, 0]} />
+      {[0, 1, 2, 3, 4].map((i) => (
+        <Block key={i} size={[0.72, 0.3, 0.04]} radius={0.03} color="#1c3b5a" position={[0, 0.45 + i * 0.4, 0.35]} outline={0} />
+      ))}
+      <group ref={leds}>
+        {[0, 1, 2, 3, 4].flatMap((i) => [
+          <Block key={`a${i}`} size={[0.07, 0.07, 0.02]} radius={0.02} color={MINT} position={[0.22, 0.45 + i * 0.4, 0.38]} outline={0} />,
+          <Block key={`b${i}`} size={[0.07, 0.07, 0.02]} radius={0.02} color={i % 2 ? GOLD : MINT} position={[0.08, 0.45 + i * 0.4, 0.38]} outline={0} />,
+        ])}
+      </group>
     </group>
   )
 }
@@ -312,21 +324,21 @@ export default function Pasargad() {
     <group>
       <Ground zone={zone} top="#eef6f3" side={NAVY} filter={groundOnly} />
       <group position={[ORIGIN[0], ORIGIN[1], 0]}>
-        {/* the street behind the sidewalk */}
+        {/* the floor behind the walkway */}
         <mesh position={[13, -0.04, -3.4]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[40, 4.4]} />
           <meshBasicMaterial color="#d6e6e9" />
         </mesh>
         <Block size={[34, 0.05, 0.08]} radius={0.02} color={MINT} position={[13, 0.0, 1.22]} outline={0} />
-        {SHOPS.map((s) => (
-          <Shop key={s.name} spec={s} />
+        {STEPS.map((s) => (
+          <WorkflowScreen key={s.title} spec={s} />
         ))}
         <SwitchHub />
         <GatewayArch />
         <KeypadPlatform />
         <CardPlatform />
         {[4.6, 11, 16.4, 22].map((x) => (
-          <Lamp key={x} x={x} />
+          <ServerRack key={x} x={x} />
         ))}
         <Skyline />
         <Float position={[4.2, 3.6, -5]} speed={0.6} amount={0.2}>

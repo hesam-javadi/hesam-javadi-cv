@@ -10,7 +10,10 @@ export interface Experience {
   start: string
   end: string | null
   product?: string
+  /** The full bullets, for the plain resume and the PDF. */
   responsibilities: string[]
+  /** A few short lines that can be read at a glance, for the journey's panels. */
+  highlights: string[]
   links?: { text: string; url: string }[]
 }
 
@@ -60,6 +63,11 @@ export const resume = {
       start: 'June 2026',
       end: null,
       product: 'MMS (Merchant Management System)',
+      highlights: [
+        'Backend for MMS: onboarding merchants, shops and POS terminals',
+        'Registration and change-request workflows with tracking and retries',
+        'Integrations with Shaparak, the payment switch and identity checks',
+      ],
       responsibilities: [
         'Build backend services for MMS (Merchant Management System), the platform that registers and manages merchants, shops and payment terminals.',
         'Implement multi-step registration and change-request workflows (IBANs, shop details, terminal activation) with status tracking and retries.',
@@ -74,6 +82,11 @@ export const resume = {
       position: 'Software Developer (Back-End)',
       start: 'April 2024',
       end: 'May 2026',
+      highlights: [
+        'REST API and database for flight software',
+        'Unit and integration tests',
+        'Jenkins CI/CD to IIS, plus logging',
+      ],
       responsibilities: [
         'Collaborated in building and developing flight-related software as a Back-End developer',
         'Responsible for creating the REST API to facilitate client communication with the software',
@@ -91,6 +104,11 @@ export const resume = {
       start: 'August 2023',
       end: 'March 2024',
       product: 'TradeOne',
+      highlights: [
+        'Request-processing and storage modules for TradeOne',
+        'Inter-service communication and log analysis',
+        'A demo trading mode for new users',
+      ],
       responsibilities: [
         'Collaborated on the TradeOne project in the financial sector',
         'Contributed to the implementation and development of modules for request processing and data storage',
@@ -111,6 +129,11 @@ export const resume = {
       position: 'Software Developer (Back-End)',
       start: 'February 2021',
       end: 'February 2022',
+      highlights: [
+        'Synced products across SafirKala, Pakhsh and DigiKala',
+        'Webhook API service that stores product data',
+        'Windows app for managing products',
+      ],
       responsibilities: [
         'Responsible for building and developing the Rahkar Mofid software solution to integrate product management across the websites SafirKala, Pakhsh, and DigiKala',
         'Developed and implemented an API service for connecting with the webhooks of these three websites and storing product information',

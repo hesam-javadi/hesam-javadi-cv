@@ -29,7 +29,15 @@
 
 @media (max-width: 760px), (max-aspect-ratio: 9/10) {
   .sticky {
+    /* The tallest a bottom-sheet panel may grow. */
+    --sheet: 46svh;
     padding: 76px 16px 16px;
     align-content: end;
+    gap: 8px;
+  }
+
+  /* A job's name tag sits on top of its panel; together they take the usual sheet height. */
+  .sticky[data-job] {
+    --sheet: calc(46svh - 104px);
   }
 }

@@ -11,7 +11,7 @@ const monthISO = (label: string) => {
 /** Pasargad: a thermal payment receipt printed from a POS terminal slot. */
 export default function PasargadPanel() {
   const job = experienceById('pasargad')
-  const items = job.responsibilities
+  const items = job.highlights
   const at = (i: number) => (items.length > 1 ? 0.12 + (i * 0.28) / (items.length - 1) : 0.12)
 
   return (
@@ -24,7 +24,7 @@ export default function PasargadPanel() {
       <div className={s.window}>
         <div className={s.strip}>
           <div className={s.paper}>
-            <header className={s.header}>
+            <header className={`${s.header} tagged`}>
               <h2 id="pasargad-title" className={s.merchant}>
                 {job.company}
               </h2>
@@ -35,10 +35,10 @@ export default function PasargadPanel() {
               <p className={s.position}>{job.position}</p>
             </header>
 
-            <hr className={s.rule} />
+            <hr className={`${s.rule} tagged`} />
 
             {job.product && (
-              <p className={s.row}>
+              <p className={`${s.row} ${s.product}`}>
                 <span>Product</span>
                 <span className={s.value}>{job.product}</span>
               </p>
@@ -62,7 +62,7 @@ export default function PasargadPanel() {
                 <dt>Status</dt>
                 <dd>{job.end === null ? 'Active' : 'Closed'}</dd>
               </div>
-              <div className={s.row}>
+              <div className={`${s.row} tagged`}>
                 <dt>Since</dt>
                 <dd>
                   <time dateTime={monthISO(job.start)}>{job.start}</time>

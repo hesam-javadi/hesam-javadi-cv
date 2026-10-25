@@ -5,7 +5,7 @@ import s from './RahkarPanel.module.css'
 export default function RahkarPanel() {
   const job = experienceById('rahkar')
   const sample = job.links?.[0]
-  const count = job.responsibilities.length
+  const count = job.highlights.length
 
   return (
     <article className={s.root} aria-labelledby="rahkar-title">
@@ -16,7 +16,7 @@ export default function RahkarPanel() {
           Shipped
         </span>
 
-        <div className={s.address}>
+        <div className={`${s.address} tagged`}>
           <div className={s.block}>
             <span className={s.small}>From</span>
             <h2 id="rahkar-title" className={s.title}>
@@ -33,7 +33,7 @@ export default function RahkarPanel() {
 
         <h3 className={s.small}>Packing list</h3>
         <ul className={s.checklist}>
-          {job.responsibilities.map((r, i) => (
+          {job.highlights.map((r, i) => (
             <li
               key={r}
               className={s.item}

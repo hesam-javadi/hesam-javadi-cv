@@ -29,7 +29,7 @@ export const glideDrape: Choreography = (t, ctx) => {
     d.specialWeight = 1
     d.yaw = 0.35
     d.expression = 'happy'
-    fx.speed = glide > 0.05 && glide < 0.95 ? 0.55 : 0
+    fx.speed = glide > 0.05 && glide < 0.95 ? 0.25 : 0
     fx.dirX = 0.9
     fx.dirY = -0.35
   } else {

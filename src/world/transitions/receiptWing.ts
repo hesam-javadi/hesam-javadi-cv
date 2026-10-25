@@ -39,7 +39,7 @@ export const receiptWing: Choreography = (t, ctx) => {
     d.yaw = 0.35
     d.landing = land > 0 ? Math.sin(land * Math.PI) : 0
     d.expression = fly < 0.6 ? 'happy' : 'smile'
-    fx.speed = fly > 0.05 && fly < 0.9 ? 0.75 : 0
+    fx.speed = fly > 0.05 && fly < 0.9 ? 0.3 : 0
     fx.dirX = 0.8
     fx.dirY = 0.6
   }

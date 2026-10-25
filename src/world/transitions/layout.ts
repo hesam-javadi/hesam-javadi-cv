@@ -16,7 +16,7 @@ export const CARD_SWIPE = {
 const pasargadEnd = zones.pasargad.origin[0] + zones.pasargad.path[zones.pasargad.path.length - 1].x
 
 export const RECEIPT_WING = {
-  /** The receipt kiosk just past the end of the merchant street. */
+  /** The receipt kiosk just past the end of the MMS floor. */
   kioskX: pasargadEnd + 0.95,
   slotY: 1.4,
   /** The paper wing turns into the real wing (and the outfit changes) here. */

@@ -18,7 +18,26 @@ export default function Hero() {
     const stretch = segments[1]
     const set = cssVars(el)
     let shown = ''
+    // How strongly the title screen points at the Start button. It rises while the reader
+    // scrolls, swipes or presses arrows before starting, holds a moment after, then fades.
+    let attention = 0
+    let knockedAt = -Infinity
+    let last = performance.now()
+    let prompting = ''
     return onFrame(() => {
+      const now = performance.now()
+      const dt = Math.min((now - last) / 1000, 0.1)
+      last = now
+      if (conductor.knocking) knockedAt = now
+      const want = !conductor.started && now - knockedAt < 2600
+      attention = want ? Math.min(1, attention + dt * 3) : Math.max(0, attention - dt * (conductor.started ? 4 : 1.2))
+      set('--attention', attention.toFixed(3))
+      const prompt = attention > 0.01 ? 'true' : 'false'
+      if (prompt !== prompting) {
+        el.dataset.prompt = prompt
+        prompting = prompt
+      }
+
       // 0 while standing, rises through the stretch, 1 once the snap begins.
       const local = (conductor.smooth - stretch.start) / (stretch.end - stretch.start)
       const pull = Math.min(Math.max(local / STRETCH_END, 0), 1)
@@ -52,10 +71,29 @@ export default function Hero() {
         <div className={s.copy}>
           <p className={s.headline}>{resume.headline}</p>
           <div className={s.start} inert={started}>
-            <button ref={startRef} type="button" className={s.startButton} onClick={startJourney}>
-              <span>Start the journey</span>
-              <ArrowIcon dir={1} className={s.startArrow} />
-            </button>
+            <div className={s.buttonWrap}>
+              <button ref={startRef} type="button" className={s.startButton} onClick={startJourney}>
+                <span>Start the journey</span>
+                <ArrowIcon dir={1} className={s.startArrow} />
+              </button>
+              {/* Shown while the reader scrolls before starting: scrolling only walks him once he has set off. */}
+              <p className={s.callout} aria-hidden="true">
+                <svg className={s.calloutArrow} viewBox="0 0 64 40" focusable="false">
+                  <path d="M60 30 C 44 36, 22 30, 8 14" />
+                  <path d="M6 28 L 7 12 L 22 13" />
+                </svg>
+                <span className={s.calloutKeys}>
+                  Press Start first!
+                  <br />
+                  Then scrolling walks him.
+                </span>
+                <span className={s.calloutTouch}>
+                  Tap Start first!
+                  <br />
+                  Then swipe to walk.
+                </span>
+              </p>
+            </div>
             <p className={s.how}>
               <span className={s.howKeys}>
                 Then hold{' '}
