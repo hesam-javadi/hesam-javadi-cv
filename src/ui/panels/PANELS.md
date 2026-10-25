@@ -40,6 +40,12 @@ zone's industry, so no two look alike.
   `resume.skills`, `resume.education`, `resume.contact`, `resume.cvUrl`. Do not hardcode resume
   facts. Short decorative labels that are part of the metaphor (e.g. "APPROVED", "Flight log")
   are fine.
+- Job panels list `job.highlights` (a few lines readable at a glance), not `job.responsibilities`;
+  the full bullets are for the plain resume and the PDF.
+- On the docked layout a job's panel sits under its name tag (`src/ui/JobTag.tsx`), which shows
+  the company, role and dates. Give the panel's own copies of those the global `tagged` class so
+  they are kept for screen readers only there, and cap the sheet with
+  `max-height: var(--sheet, 46svh)` so tag and panel together keep the usual height.
 - Semantics: `<article>` root with an `h2` (company or section name), real lists for bullets,
   real `<a>` links (external links get `target="_blank" rel="noreferrer"`), dates in `<time>`
   where it is natural. Decorative graphics are `aria-hidden`.

@@ -9,7 +9,7 @@
 // the opening on its own. Walking back past the first zone returns to the title screen.
 // Section links teleport: he snaps away in a puff of dust and re-forms at the destination.
 
-import { atomicRanges, checkpoints, resolve, totalLength, zoneWidth } from './timeline'
+import { atomicRanges, checkpoints, paceAt, resolve, totalLength, zoneWidth } from './timeline'
 
 type Listener = () => void
 type Dir = -1 | 0 | 1
@@ -27,6 +27,8 @@ export interface ConductorState {
   started: boolean
   /** True while he moves on his own: the opening walk-in, or landing a jump. */
   traveling: boolean
+  /** On the title screen, the reader is trying to walk (scrolling, swiping, arrow keys) before pressing Start. */
+  knocking: boolean
   /** A touch screen is in use: show the on-screen buttons and touch hints. */
   touch: boolean
   reducedMotion: boolean
@@ -43,6 +45,7 @@ export const conductor: ConductorState = {
   input: 0,
   started: false,
   traveling: false,
+  knocking: false,
   touch: false,
   reducedMotion: false,
   snap: { phase: 'none', t: 0 },
@@ -89,10 +92,10 @@ export const SCENE_RATE = 0.9
 
 /** Story units per second at position `u`, so his speed on the ground never changes. */
 function rateAt(u: number) {
-  const { segment } = resolve(u)
+  const { segment, local } = resolve(u)
   if (segment.kind === 'zone' && segment.zone.id !== 'hero') {
     const unitsPerStory = zoneWidth(segment.zone) / (segment.end - segment.start)
-    return WALK_SPEED / unitsPerStory
+    return (paceAt(segment.zone, local) ?? WALK_SPEED) / unitsPerStory
   }
   return SCENE_RATE
 }
@@ -377,6 +380,7 @@ export function step(now: number) {
 
   if (!Number.isFinite(conductor.smooth)) conductor.smooth = 0
   conductor.traveling = !!auto || !!lock
+  conductor.knocking = !conductor.started && !teleport && !conductor.freeze && !plainOpen() && requested(now) !== 0
   conductor.velocity = teleport ? 0 : (conductor.smooth - prev) / dt
   frameListeners.forEach((fn) => fn())
 }

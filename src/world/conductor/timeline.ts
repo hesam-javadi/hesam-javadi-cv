@@ -33,6 +33,10 @@ export interface PathNode {
   jump?: number
   /** Reach this node by gliding (straight descent under a wing) instead of walking or jumping. */
   glide?: boolean
+  /** Reach this node by riding a thermal: a slow climb under the wing that settles onto it. */
+  climb?: boolean
+  /** Horizontal speed (world units per second) on the way to this node; walking speed by default. */
+  pace?: number
 }
 
 export interface CameraFraming {
@@ -154,11 +158,13 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     path: [
       { x: 0, y: 0 },
       { x: 6, y: -0.4 },
-      { x: 8, y: 1.6, jump: 1.2 },
+      // Flying is slow: thermals lift him at about a third of his walking speed, and the
+      // final glide drifts down at under half of it.
+      { x: 8, y: 1.6, climb: true, pace: 0.9 },
       { x: 11, y: 1.6 },
-      { x: 13, y: 3.2, jump: 1.0 },
+      { x: 13, y: 3.2, climb: true, pace: 0.9 },
       { x: 15, y: 3.2 },
-      { x: 19.4, y: 0.6, glide: true },
+      { x: 19.4, y: 0.6, glide: true, pace: 2.2 },
       { x: 26, y: 0 },
     ],
     airPose: 'glide',
@@ -286,8 +292,9 @@ export const zones: Record<ZoneId, ZoneSpec> = {
 export const transitions: TransitionSpec[] = [
   { id: 'stretchFall', from: 'hero', to: 'about', length: 2.3 },
   { id: 'cardSwipe', from: 'about', to: 'pasargad', length: 1.5 },
-  { id: 'receiptWing', from: 'pasargad', to: 'parbaz', length: 1.6 },
-  { id: 'glideDrape', from: 'parbaz', to: 'kasbotech', length: 1.6 },
+  // The two flights get more time than the other scene changes, so the wing floats instead of darting.
+  { id: 'receiptWing', from: 'pasargad', to: 'parbaz', length: 3.2 },
+  { id: 'glideDrape', from: 'parbaz', to: 'kasbotech', length: 3.4 },
   { id: 'marketCrash', from: 'kasbotech', to: 'rahkar', length: 1.5 },
   { id: 'craneHatch', from: 'rahkar', to: 'skills', length: 1.5 },
   { id: 'monitorPrint', from: 'skills', to: 'education', length: 1.5 },
@@ -405,6 +412,17 @@ export function samplePath(zone: ZoneSpec, p: number): PathSample {
         const frame = oy + a.y + (b.y - a.y) * s * s * (3 - 2 * s)
         return { x: ox + x, y: oy + y, arc: s, glide: -1, landing, ground: oy + Math.max(a.y, b.y), frame }
       }
+      if (b.climb) {
+        // Rising in a thermal: an eased climb to a little above the cloud, then settling onto it.
+        const over = 0.45
+        const rise = Math.min(s / 0.72, 1)
+        const settle = s > 0.72 ? (s - 0.72) / 0.28 : 0
+        const e = rise * rise * (3 - 2 * rise)
+        const y = a.y + (b.y + over - a.y) * e - over * settle * settle * (3 - 2 * settle)
+        const landing = s > 0.92 ? (s - 0.92) / 0.08 : 0
+        const frame = oy + a.y + (b.y - a.y) * e
+        return { x: ox + x, y: oy + y, arc: s, glide: -1, landing, ground: oy + Math.max(a.y, b.y), frame }
+      }
       if (b.glide) {
         // Gentle S-curve descent, flaring just before touchdown.
         const e = s < 0.85 ? s * 0.92 : 0.782 + (s - 0.85) / 0.15 * 0.218
@@ -413,7 +431,7 @@ export function samplePath(zone: ZoneSpec, p: number): PathSample {
         return { x: ox + x, y: oy + y, arc: -1, glide: s, landing, ground: oy + b.y, frame: oy + y }
       }
       // Just landed: a short squash window after the arc ends.
-      const prevWasJump = !b.jump && (!!a.jump || !!a.glide)
+      const prevWasJump = !b.jump && (!!a.jump || !!a.glide || !!a.climb)
       const afterLanding = prevWasJump && x - a.x < 0.5 ? 1 - (x - a.x) / 0.5 : 0
       const y = a.y + (b.y - a.y) * s
       return { x: ox + x, y: oy + y, arc: -1, glide: -1, landing: afterLanding, ground: oy + y, frame: oy + y }
@@ -423,20 +441,26 @@ export function samplePath(zone: ZoneSpec, p: number): PathSample {
   return { x: ox + last.x, y: oy + last.y, arc: -1, glide: -1, landing: 0, ground: oy + last.y, frame: oy + last.y }
 }
 
+/** Horizontal speed (world units per second) the path asks for at local progress p, if it sets one. */
+export function paceAt(zone: ZoneSpec, p: number): number | undefined {
+  const x = Math.min(Math.max(p, 0), 1) * zoneWidth(zone)
+  const next = zone.path.find((node, i) => i > 0 && x < node.x)
+  return next?.pace
+}
+
 /**
  * Moments that cannot be paused once begun, in story units: every transition (a scene
- * change), and every jump arc. Letting go of the controls inside one does not stop him; he
- * plays it through to solid ground, and the controls wait. The paragliding zone is the one
- * place he may hang in the air, so its climbs and glides can pause. The title screen's
+ * change), and every time he leaves the ground (a jump, a thermal climb, a glide). Letting
+ * go of the controls inside one does not stop him; he plays it through to solid ground, a
+ * platform or a cloud, and the controls wait. He never hangs in mid-air. The title screen's
  * stretch-and-fall reaches back to 0, so walking back always ends on the title screen.
  */
 export const atomicRanges: [number, number][] = segments.flatMap((seg): [number, number][] => {
   if (seg.kind === 'transition') return [[seg.transition.id === 'stretchFall' ? 0 : seg.start, seg.end]]
-  if (seg.zone.airPose) return []
   const width = zoneWidth(seg.zone)
   const span = seg.end - seg.start
   return seg.zone.path.flatMap((node, i): [number, number][] => {
-    if (!node.jump || i === 0) return []
+    if (!(node.jump || node.climb || node.glide) || i === 0) return []
     return [[seg.start + (seg.zone.path[i - 1].x / width) * span, seg.start + (node.x / width) * span]]
   })
 })

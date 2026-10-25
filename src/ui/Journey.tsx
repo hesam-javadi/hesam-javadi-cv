@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { resume, type Experience } from '../data/resume'
 import { segments, type ZoneId, type ZoneSpec } from '../world/conductor/timeline'
 import { conductor, onFrame } from '../world/conductor/conductor'
 import Hero from './Hero'
@@ -10,8 +11,11 @@ import RahkarPanel from './panels/RahkarPanel'
 import SkillsPanel from './panels/SkillsPanel'
 import EducationPanel from './panels/EducationPanel'
 import ContactPanel from './panels/ContactPanel'
+import JobTag from './JobTag'
 import { cssVars } from './cssVars'
 import s from './Journey.module.css'
+
+const jobs = new Set<ZoneId>(resume.experiences.map((e) => e.id))
 
 const panels: Partial<Record<ZoneId, () => ReactNode>> = {
   about: () => <AboutPanel />,
@@ -91,7 +95,8 @@ function ZoneSection({ zone, start, end }: { zone: ZoneSpec; start: number; end:
 
   return (
     <section id={zone.id} aria-label={zone.label} className={s.zone}>
-      <div ref={panelRef} className={s.sticky} data-zone={zone.id} data-visible="false">
+      <div ref={panelRef} className={s.sticky} data-zone={zone.id} data-job={jobs.has(zone.id) || undefined} data-visible="false">
+        {jobs.has(zone.id) && <JobTag id={zone.id as Experience['id']} />}
         {panels[zone.id]?.()}
       </div>
     </section>

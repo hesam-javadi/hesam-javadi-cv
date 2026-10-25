@@ -30,7 +30,7 @@ export default function Ground({
     for (let i = 1; i < path.length; i++) {
       const a = path[i - 1]
       const b = path[i]
-      if (b.jump) continue
+      if (b.jump || b.climb) continue
       if (filter && !filter(Math.min(a.y, b.y), a.x, b.x)) continue
       out.push({ x: (a.x + b.x) / 2, y: Math.min(a.y, b.y), w: b.x - a.x + 0.9 })
     }

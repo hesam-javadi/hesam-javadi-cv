@@ -303,7 +303,7 @@
     justify-self: stretch;
     align-self: end;
     width: 100%;
-    max-height: 46svh;
+    max-height: var(--sheet, 46svh);
     overflow: hidden auto;
     transform-origin: 50% 100%;
   }
@@ -323,8 +323,13 @@
     grid-template-columns: auto 1fr;
   }
 
+  /* Room is short under the job tag: the fill receipts go, the orders stay. */
   .filled {
-    grid-column: 2;
+    display: none;
+  }
+
+  .ordersLabel {
+    margin-top: 0;
   }
 }
 

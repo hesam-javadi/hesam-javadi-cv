@@ -29,7 +29,7 @@ export default function KasbotechPanel() {
   ].filter((t) => t.text)
 
   const tape = [...tokens, ...tokens]
-  const count = job.responsibilities.length
+  const count = job.highlights.length
 
   return (
     <article className={s.root} aria-labelledby="kasbotech-title">
@@ -55,7 +55,7 @@ export default function KasbotechPanel() {
 
       <div className={s.body}>
         <header className={s.head}>
-          <div>
+          <div className="tagged">
             <h2 id="kasbotech-title" className={s.title}>
               {job.company}
             </h2>
@@ -84,7 +84,7 @@ export default function KasbotechPanel() {
 
         <h3 className={s.ordersLabel}>Orders</h3>
         <ol className={s.orders}>
-          {job.responsibilities.map((r, i) => (
+          {job.highlights.map((r, i) => (
             <li
               key={r}
               className={s.order}
