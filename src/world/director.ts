@@ -72,11 +72,15 @@ function acrossScreen(zone: ZoneSpec) {
   if (zone.camera.ndcX !== undefined) return isPortrait() ? 0 : zone.camera.ndcX
   // The card is below him: he keeps a little to the side he comes from.
   if (isPortrait()) return -0.3 * heading
-  if (sideways.matches) return (zone.id === 'pasargad' ? 0.38 : 0.3) + 0.2 * back
   const vw = window.innerWidth
   const vh = window.innerHeight
   // The view is centred on a point ahead of him, so he stands `lookAhead` further back than it.
   const unit = vh / zone.camera.view
+  if (sideways.matches) {
+    // The card takes a share of the width there (Journey.module.css), and the terminal needs its place beside it.
+    const withTerminal = (2 * (vw * 0.55 + (HIS_ROOM_WITH_TERMINAL + zone.camera.lookAhead) * unit)) / vw - 1
+    return (zone.id === 'pasargad' ? Math.min(Math.max(withTerminal, 0.38), 0.5) : 0.3) + 0.2 * back
+  }
   const room =
     zone.id === 'about'
       ? (PLAYER_CARD_ROOM + bubbleRoom(vw)) * panelScale() + (vh < LOW ? BESIDE_HIS_HEAD : 0)
