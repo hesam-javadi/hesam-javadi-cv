@@ -110,7 +110,7 @@ function Check({ index }: { index: number }) {
     key.current.position.y = 0.93 - 0.05 * walked(x - 0.6, x - 0.4) * (1 - walked(x + 0.4, x + 0.6))
     passed.current.visible = hesamX() >= x - 0.1
   })
-  const { title, system } = LABELS.checks[index]
+  const { title, detail } = LABELS.checks[index]
   return (
     <group position={[x, 0, 0]}>
       <group ref={key}>
@@ -126,12 +126,14 @@ function Check({ index }: { index: number }) {
         <group ref={right}>
           <Batch make={PIECES[index].right} />
         </group>
-        <Label ink position={[0, 0.94, 0]} fontSize={0.2}>
+        <Label ink position={[0, detail ? 0.94 : 0.82, 0]} fontSize={0.2}>
           {title}
         </Label>
-        <Label ink position={[0, 0.7, 0]} fontSize={0.17}>
-          {system}
-        </Label>
+        {detail && (
+          <Label ink position={[0, 0.7, 0]} fontSize={0.17}>
+            {detail}
+          </Label>
+        )}
       </group>
     </group>
   )

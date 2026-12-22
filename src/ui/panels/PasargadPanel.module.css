@@ -231,9 +231,9 @@
     );
 }
 
-/* The rubber stamp thumps down when he passes its place in the walk (--at). */
+/* The rubber stamp thumps down when the registration is approved (data-landed). */
 .stamp {
-  --p: clamp(0, calc((var(--local, 1) - var(--at)) * 1000), 1);
+  --p: 0;
   transition: --p 0.3s var(--ease-out);
   position: absolute;
   right: 18px;
@@ -251,6 +251,10 @@
   pointer-events: none;
   opacity: var(--p);
   transform: rotate(calc(-22deg + var(--p) * 8deg)) scale(calc(1.4 - var(--p) * 0.4));
+}
+
+.stamp[data-landed='true'] {
+  --p: 1;
 }
 
 @media (max-width: 760px), (max-aspect-ratio: 9/10), (max-height: 480px) and (orientation: landscape) {

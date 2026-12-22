@@ -3,12 +3,12 @@
 
 export const LABELS = {
   wall: 'PEP card terminals',
-  /** One per key, in walking order. `system` is the national service that does the check. */
+  /** One per key, in walking order. `detail` is an optional second line. */
   checks: [
-    { title: 'Phone + ID', system: 'Shahkar' },
-    { title: 'Bank account', system: 'Sayah' },
-    { title: 'Address', system: 'Postal code' },
-  ],
+    { title: 'Phone + ID', detail: 'Shahkar' },
+    { title: 'Bank account' },
+    { title: 'Address', detail: 'Postal code' },
+  ] as { title: string; detail?: string }[],
   network: 'Shaparak',
   /** What Shaparak is, for visitors who don't know the name. */
   networkKind: 'Card network',
