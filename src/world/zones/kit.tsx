@@ -87,7 +87,8 @@ export function Coin({ x, y, z = 0, color = '#f2c14e', star }: { x: number; y: n
   const ref = useRef<Group>(null)
   const id = useRef('')
   const worldX = useRef(0)
-  const lastPast = useRef(0)
+  // Unknown until his first frame near it, so appearing beside a coin is not a pick-up.
+  const lastPast = useRef(NaN)
   const pop = useRef(0)
   useEffect(() => {
     // Its place in the world names it. The parents never move, so this holds for good.
