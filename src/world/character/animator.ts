@@ -352,6 +352,8 @@ export class CharacterAnimator {
         const free = FREE_LEGS.has(id) ? env : env * (1 - w.walk)
         if (this.frame.over) for (const c of this.frame.over) p[c] *= 1 - env
         addPose(p, this.frame.pose, env)
+        // A boy's head is big for his arms: his raised palm goes beside it, not in front of his glasses.
+        if (id === 'highfive') p.shRz -= 0.5 * (1 - d.age) * env
         lift = this.frame.lift
         extraYaw = this.frame.yaw
         reactSquash = this.frame.squash
