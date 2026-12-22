@@ -6,10 +6,11 @@
 // animator drives; the skin reads the eyes and brows back just before it draws.
 
 import { useEffect, useMemo, useRef } from 'react'
-import { CatmullRomCurve3, Color, MeshToonMaterial, TubeGeometry, Vector3, type BufferGeometry, type Group } from 'three'
+import { CatmullRomCurve3, Color, TubeGeometry, Vector3, type BufferGeometry, type Group } from 'three'
 import { BEARD_DARK, HAIR, HAIR_FADE, HAIR_LIGHT, LIP, MOUTH, SKIN, SKIN_SHADE, hidesHair, type Outfit } from './outfits'
-import { INK, OUTLINE, toonRamp } from './toon'
+import { INK, OUTLINE, softToon } from './toon'
 import { Ink, Part } from './primitives'
+import { HEAD_SCALE, HEAD_Y } from './rig'
 import { HeadAccessories, Show } from './Accessories'
 import { BROW_X, BROW_Y, EYE_X, EYE_Y, HEAD_C } from './face'
 import { createFaceMaterial } from './faceMaterial'
@@ -106,7 +107,7 @@ function buildShapes() {
 }
 
 /** The hair takes its colours from its vertices: the combed top and the lighter, short sides. */
-const hairMaterial = new MeshToonMaterial({ vertexColors: true, gradientMap: toonRamp })
+const hairMaterial = softToon({ vertexColors: true })
 
 let shapes: ReturnType<typeof buildShapes> | null = null
 /** Built once and shared by every Hesam on screen. */
@@ -135,7 +136,7 @@ export default function Head({ outfit }: { outfit: Outfit }) {
   }
 
   return (
-    <group name="head" position={[0, 0.05, 0]}>
+    <group name="head" position={[0, HEAD_Y, 0]} scale={HEAD_SCALE}>
       <group position={[0, C, 0]}>
         {/* skin, with his beard, lips, eyes and brows painted on */}
         <mesh geometry={s.skin} material={face.material} onBeforeRender={syncFace}>

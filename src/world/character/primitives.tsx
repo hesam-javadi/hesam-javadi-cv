@@ -3,7 +3,7 @@ import type { ThreeElements } from '@react-three/fiber'
 import { BufferGeometry, Mesh, MeshToonMaterial, type Group } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
-import { OUTLINE, OutlineContext, toonRamp } from './toon'
+import { OUTLINE, OutlineContext, SoftContext, softToon, toonRamp } from './toon'
 import { inkGeometry, inkMaterial, noRaycast } from './ink'
 
 type MeshProps = ThreeElements['mesh']
@@ -15,11 +15,12 @@ type MeshProps = ThreeElements['mesh']
 const materials = new Map<string, MeshToonMaterial>()
 
 /** The toon material for a colour, shared by every part of that colour. */
-function toonMaterial(color: string) {
-  let m = materials.get(color)
+function toonMaterial(color: string, soft: boolean) {
+  const key = soft ? `${color}|soft` : color
+  let m = materials.get(key)
   if (!m) {
-    m = new MeshToonMaterial({ color, gradientMap: toonRamp })
-    materials.set(color, m)
+    m = soft ? softToon({ color }) : new MeshToonMaterial({ color, gradientMap: toonRamp })
+    materials.set(key, m)
   }
   return m
 }
@@ -88,9 +89,10 @@ export function Part({
   ...props
 }: MeshProps & { color: string; outline?: number; smooth?: boolean; children?: ReactNode }) {
   const outlines = useContext(OutlineContext)
+  const soft = useContext(SoftContext)
   const smooth = smoothShape ?? (isValidElement(children) && typeof children.type === 'string' && SMOOTH.test(children.type))
   return (
-    <mesh {...props} material={toonMaterial(color)}>
+    <mesh {...props} material={toonMaterial(color, soft)}>
       {children}
       {outlines && outline > 0 && <Ink px={outline} smooth={smooth} />}
     </mesh>
@@ -120,9 +122,10 @@ export function Block({
   name?: string
 }) {
   const outlines = useContext(OutlineContext)
+  const soft = useContext(SoftContext)
   const geometry = roundedBox(size[0], size[1], size[2], radius)
   return (
-    <mesh geometry={geometry} material={toonMaterial(color)} position={position} rotation={rotation} scale={scale} name={name}>
+    <mesh geometry={geometry} material={toonMaterial(color, soft)} position={position} rotation={rotation} scale={scale} name={name}>
       {outlines && outline > 0 && <mesh geometry={geometry} material={inkMaterial(outline)} raycast={noRaycast} />}
     </mesh>
   )

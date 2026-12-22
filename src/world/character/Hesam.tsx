@@ -7,7 +7,8 @@ import { Plane, Raycaster, Vector2, Vector3, type Group } from 'three'
 import Character from './Character'
 import { CharacterAnimator } from './animator'
 import { driver } from './driver'
-import { conductor, onWorldEvent } from '../conductor/conductor'
+import { conductor } from '../conductor/conductor'
+import { onWorldEvent } from '../events'
 import { screenFeet, screenHead } from '../framing'
 import { snapScale } from '../fx/snap'
 
@@ -80,14 +81,12 @@ export default function Hesam() {
 
     if (driver.outfit !== outfit) setOutfit(driver.outfit)
 
-    // Pointer -> look target on a plane just in front of the character (title screen only;
-    // elsewhere his head stays with his body, so there is nothing to aim).
+    // Pointer -> look target on a plane just in front of the character. On the title screen his
+    // head follows it; elsewhere only his eyes do.
     if (pointer.inside) {
       raycaster.setFromCamera(toNdc(pointer.x, pointer.y), state.camera)
-      if (driver.look > 0) {
-        lookPlane.constant = -(driver.position.z + 1.6)
-        if (raycaster.ray.intersectPlane(lookPlane, hit)) anim.setPointerTarget(hit)
-      }
+      lookPlane.constant = -(driver.position.z + 1.6)
+      if (raycaster.ray.intersectPlane(lookPlane, hit)) anim.setPointerTarget(hit)
       const hovering = raycaster.intersectObject(anim.hitProxy, false).length > 0
       anim.setHover(hovering, driver.interactive)
       if (pointer.moved) {
@@ -101,7 +100,7 @@ export default function Hesam() {
     }
 
     // Dev freeze converges all damping in one frame so screenshots show the exact pose.
-    anim.update(conductor.freeze ? 0.5 : dt, group, driver, state.camera)
+    anim.update(conductor.freeze ? 0.5 : dt, group, driver)
     // Teleport: he pops, shrinks into dust and re-forms at the destination.
     const snap = snapScale()
     group.scale.multiplyScalar(Math.max(snap, 0.0001))
@@ -109,7 +108,7 @@ export default function Hesam() {
 
     // Publish the head's screen position for DOM speech bubbles.
     anim.headPosition(headPos)
-    headPos.y += 0.35 * driver.scale
+    headPos.y += 0.14 * driver.scale
     headPos.project(state.camera)
     screenHead.x = (headPos.x * 0.5 + 0.5) * state.size.width
     screenHead.y = (-headPos.y * 0.5 + 0.5) * state.size.height
