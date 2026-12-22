@@ -84,7 +84,7 @@ export function zoneFraming(zone: ZoneSpec, x: number, groundY: number, dir: 1 |
   if (zone.id === 'hero') return heroFraming(out)
   const c = zone.camera
   const portrait = isPortrait()
-  out.focus.set(x + c.lookAhead * dir, groundY + CHARACTER_HEIGHT * GAME_SCALE * 0.5, 0)
+  out.focus.set(Math.min(x + c.lookAhead * dir, zone.origin[0] + (c.holdAt ?? Infinity)), groundY + CHARACTER_HEIGHT * GAME_SCALE * 0.5, 0)
   out.view = portrait ? c.view * (c.portrait?.zoom ?? 1.35) : c.view
   out.ndcX = portrait ? 0 : clearOfPanel(zone)
   // Portrait: the panel docks over the bottom half, so he stands just above it with headroom
