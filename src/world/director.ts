@@ -47,9 +47,11 @@ function isPortrait() {
 
 /** Room a card takes on the left, gutter included (CSS px). */
 const CARD_ROOM = 490
-/** Room he needs behind him, as a share of the screen's height. In Pasargad the card terminal floats after him. */
-const HIS_ROOM = 0.1
-const HIS_ROOM_WITH_TERMINAL = 0.24
+/** Room he needs behind him, in world units: half his width with his arms out. In Pasargad the card terminal floats after him. */
+const HIS_ROOM = 0.45
+const HIS_ROOM_WITH_TERMINAL = 1.35
+/** Air between him and the card (CSS px). */
+const AIR = 20
 /** About has two things behind him: a narrower card, then his speech bubble up to its tail. */
 const PLAYER_CARD_ROOM = 360
 const bubbleRoom = (vw: number) => (vw < 1100 ? 310 : 395)
@@ -72,12 +74,14 @@ function acrossScreen(zone: ZoneSpec) {
   if (sideways.matches) return (zone.id === 'pasargad' ? 0.38 : 0.3) + 0.2 * back
   const vw = window.innerWidth
   const vh = window.innerHeight
+  // The view is centred on a point ahead of him, so he stands `lookAhead` further back than it.
+  const unit = vh / zone.camera.view
   const room =
     zone.id === 'about'
       ? (PLAYER_CARD_ROOM + bubbleRoom(vw)) * panelScale() + (vh < LOW ? BESIDE_HIS_HEAD : 0)
-      : CARD_ROOM * panelScale() + vh * (zone.id === 'pasargad' ? HIS_ROOM_WITH_TERMINAL : HIS_ROOM)
-  const clear = (2 * room) / vw - 1
-  return Math.min(Math.max(clear, -0.3) + 0.3 * back, 0.6)
+      : CARD_ROOM * panelScale() + AIR + (zone.id === 'pasargad' ? HIS_ROOM_WITH_TERMINAL : HIS_ROOM) * unit
+  const clear = (2 * (room + zone.camera.lookAhead * unit)) / vw - 1
+  return Math.min(Math.max(clear, -0.3) + 0.3 * back, 0.65)
 }
 
 export function heroFraming(out: Framing) {
