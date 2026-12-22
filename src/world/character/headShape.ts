@@ -392,7 +392,7 @@ function loftGeometry(loft: Loft, rows: number, cols: number, bump?: (x: number,
 }
 
 /** The skin: the head loft with its relief; the face shader paints the beard by `side`. */
-export const headGeometry = () => loftGeometry(HEAD, 88, 88, relief)
+export const headGeometry = () => loftGeometry(HEAD, 64, 64, relief)
 
 /**
  * His nose: long and straight from between the brows, a defined tip, and nostril wings that
@@ -454,7 +454,7 @@ const hairlineAt = (a: number) => {
  * Thick at the front edge, it thins toward its edges over the ears and at the nape, like a fade.
  * `flat` keeps only a close crop, for under a helmet or cap.
  */
-export function hairGeometry(flat = false, top?: Color, sides?: Color, rows = 28, cols = 88) {
+export function hairGeometry(flat = false, top?: Color, sides?: Color, rows = 22, cols = 66) {
   const crop = 0.012
   const positions: number[] = []
   const indices: number[] = []

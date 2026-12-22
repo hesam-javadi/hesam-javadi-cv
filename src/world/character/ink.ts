@@ -13,20 +13,35 @@ import { INK } from './toon'
 export const inkSize = { value: new Vector2(1, 1) }
 
 const vertexShader = /* glsl */ `
+  #include <common>
+  #include <skinning_pars_vertex>
   uniform float thickness;
   uniform vec2 size;
+  #ifdef VERTEX_INK
+    attribute float ink;
+  #endif
   void main() {
-    vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
+    vec3 transformed = position;
+    vec3 objectNormal = normal;
+    #ifdef USE_SKINNING
+      #include <skinbase_vertex>
+      #include <skinnormal_vertex>
+      #include <skinning_vertex>
+    #endif
+    vec4 viewPosition = modelViewMatrix * vec4(transformed, 1.0);
     vec4 clipPosition = projectionMatrix * viewPosition;
-    vec4 clipNormal = projectionMatrix * modelViewMatrix * vec4(normal, 0.0);
+    vec4 clipNormal = projectionMatrix * modelViewMatrix * vec4(objectNormal, 0.0);
     float push = 1.0;
     #ifdef FACING_FADE
       // Only push where the surface turns away from the eye, which is where the line shows. Where
       // it faces the eye, the push direction is unstable and folds tiny triangles over, leaving
       // black specks on the surface.
-      vec3 viewNormal = normalize((modelViewMatrix * vec4(normal, 0.0)).xyz);
+      vec3 viewNormal = normalize((modelViewMatrix * vec4(objectNormal, 0.0)).xyz);
       vec3 toEye = projectionMatrix[2][3] == 0.0 ? vec3(0.0, 0.0, 1.0) : normalize(-viewPosition.xyz);
       push = 1.0 - smoothstep(0.25, 0.55, dot(viewNormal, toEye));
+    #endif
+    #ifdef VERTEX_INK
+      push *= ink;
     #endif
     // Push the back faces out along the normal by a fixed number of pixels on screen.
     float len = length(clipNormal.xy);
@@ -48,10 +63,11 @@ const materials = new Map<string, ShaderMaterial>()
 /**
  * The ink material for a line weight in CSS pixels. Smooth shapes (true normals) push only where
  * they turn away from the eye; hard-edged hulls carry averaged corner normals that never turn
- * fully away, so they keep the plain push.
+ * fully away, so they keep the plain push. `skinned` is for the body, whose mesh follows the joints and carries
+ * a line weight per vertex (fingers get finer lines than trousers).
  */
-export function inkMaterial(px: number, smooth = false) {
-  const key = `${px}|${smooth}`
+export function inkMaterial(px: number, smooth = false, skinned = false) {
+  const key = `${px}|${smooth}|${skinned}`
   let m = materials.get(key)
   if (!m) {
     m = new ShaderMaterial({
@@ -59,7 +75,7 @@ export function inkMaterial(px: number, smooth = false) {
       vertexShader,
       fragmentShader,
       side: BackSide,
-      defines: smooth ? { FACING_FADE: '' } : {},
+      defines: { ...(smooth ? { FACING_FADE: '' } : {}), ...(skinned ? { VERTEX_INK: '' } : {}) },
     })
     materials.set(key, m)
   }
