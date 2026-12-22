@@ -9,7 +9,7 @@ import { zones } from '../conductor/timeline'
 import { driver } from '../character/driver'
 import { OUTLINE } from '../character/toon'
 import { resume } from '../../data/resume'
-import { Block, Coin, Float, Label, Part, clamp01 } from './kit'
+import { Block, Coin, Float, Label, Part, progressOf, range, smooth } from './kit'
 import { useZoneFrame } from './slot'
 
 const ORIGIN = zones.education.origin
@@ -157,20 +157,27 @@ function Pennant({ x, title, subtitle, color }: { x: number; title: string; subt
   )
 }
 
-/** The graduation cap: waits ahead of him, then floats along just above his head, because the degree is still expected. */
+/** Just over his head, and low enough to clear the menu on phones. */
+const CAP_Y = 2.2
+
+/** The graduation cap: waits past the university's sign, then floats along just above his head, because the degree is still expected. */
 function GraduationCap({ year }: { year: string }) {
   const ref = useRef<Group>(null)
-  const homeX = 13.4
+  const homeX = 16.7
   useZoneFrame((state) => {
     const g = ref.current
     if (!g) return
-    const near = clamp01((driver.position.x - (ORIGIN[0] + homeX - 3)) / 3)
-    g.position.x = Math.max(homeX, driver.position.x - ORIGIN[0] + 0.35)
-    g.position.y = 2.6 + near * 0.35 + Math.sin(state.clock.elapsedTime * 1.6) * 0.12
+    const x = driver.position.x - ORIGIN[0]
+    g.position.x = Math.max(homeX, x + 0.35)
+    // It hops up with him as he leaves, so he never goes through it.
+    const lift = x > homeX - 1 ? Math.max(0, driver.position.y - ORIGIN[1]) : 0
+    // The degree stays with the school: on the flight the cap shrinks away.
+    g.scale.setScalar(Math.max(0.001, 1 - smooth(range(progressOf('paperPlane'), 0.3, 0.5))))
+    g.position.y = CAP_Y + lift + Math.sin(state.clock.elapsedTime * 1.6) * 0.06
     g.rotation.y = Math.sin(state.clock.elapsedTime * 0.8) * 0.4
   })
   return (
-    <group ref={ref} position={[homeX, 2.6, -0.2]}>
+    <group ref={ref} position={[homeX, CAP_Y, -0.2]}>
       <Block size={[1.2, 0.08, 1.2]} radius={0.02} color="#1c1f26" rotation={[0.15, 0.6, 0]} />
       <Part color="#1c1f26" position={[0, -0.2, 0]} outline={OUTLINE.small}>
         <cylinderGeometry args={[0.38, 0.42, 0.34, 18]} />
@@ -178,7 +185,7 @@ function GraduationCap({ year }: { year: string }) {
       <Part color={PENCIL} position={[0.42, -0.25, 0.3]} outline={OUTLINE.small}>
         <cylinderGeometry args={[0.02, 0.02, 0.5, 6]} />
       </Part>
-      <group position={[0, 0.55, 0]}>
+      <group position={[0, 0.42, 0]}>
         <Block size={[0.9, 0.34, 0.05]} radius={0.14} color={PENCIL} />
         <Label ink position={[0, 0, 0.04]} fontSize={0.18}>
           {year}

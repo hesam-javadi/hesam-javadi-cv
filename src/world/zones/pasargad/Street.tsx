@@ -3,6 +3,7 @@
 
 import { Shape } from 'three'
 import { OUTLINE } from '../../character/toon'
+import { zones } from '../../conductor/timeline'
 import Backdrop from '../Backdrop'
 import { Batch } from './Batch'
 import { ball, chip, cylinder, flat } from './pieces'
@@ -58,6 +59,9 @@ const trees = () =>
     ball(0.55, LEAF, { at: [x - 0.7, 2.75, -5.1] }),
   ])
 
+/** World x. The street comes out of the mist here; its cut end would hang in the sky beside About. */
+const STREET_BEGINS: [number, number] = [zones.pasargad.origin[0] - 8.5, zones.pasargad.origin[0] - 1.5]
+
 export default function Street() {
   return (
     <group>
@@ -65,7 +69,7 @@ export default function Street() {
       <Backdrop zone="pasargad" mist={[-2, 2.5]}>
         <Batch make={mountains} outline={0} glow />
       </Backdrop>
-      <Backdrop zone="pasargad" mist={[-2, -1]}>
+      <Backdrop zone="pasargad" mist={[-2, -1]} begin={STREET_BEGINS}>
         <Batch make={houses} outline={0} glow />
         <mesh position={[13, -0.04, -5.4]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[44, 8.6]} />
