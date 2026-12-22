@@ -2,7 +2,6 @@
 // the one behind the "Pay" button: the card taps, the message runs along the route to the bank
 // and back, the terminal says "Approved" and prints.
 
-import { DOCKED } from '../../../ui/layout'
 import { visit } from '../../visit'
 import { hesamX } from './progress'
 import { clamp01 } from '../kit'
@@ -18,8 +17,6 @@ const FROM = 22.55
 const TO = 23.9
 export const PAY_X = (FROM + TO) / 2
 export const PAY_REACH = (TO - FROM) / 2
-/** A phone shows about two units either side of him; beyond this the terminal is off its screen. */
-const TO_ON_PHONE = 23.35
 /** Behind this he has left the counter, and the paid receipt gives way to the walk's own state. */
 const LEFT_COUNTER = 22
 
@@ -30,9 +27,7 @@ let elapsed = 0
 /** He paid with the button and is still around: the receipt stays. */
 let paid = false
 
-const phone = window.matchMedia(DOCKED)
-
-export const canPay = () => !running && (!phone.matches || hesamX() <= TO_ON_PHONE)
+export const canPay = () => !running
 
 export const hasPaid = () => paid
 
