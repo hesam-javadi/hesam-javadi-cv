@@ -132,7 +132,7 @@
   inset: -1.5px;
   display: grid;
   place-items: center;
-  padding: 8px 6px;
+  padding: 6px 2px;
   text-align: center;
   border: 2px solid var(--frame);
   border-radius: var(--radius-s);
@@ -161,10 +161,11 @@
 }
 
 .name {
-  font-size: var(--step--1);
+  font-size: 0.75rem;
   line-height: 1.2;
+  letter-spacing: -0.01em;
   color: var(--text);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .legend {
@@ -221,12 +222,12 @@
   }
 }
 
-@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+@media (max-width: 760px), (max-aspect-ratio: 9/10), (max-height: 480px) and (orientation: landscape) {
   .root {
     justify-self: stretch;
     align-self: end;
     width: 100%;
-    max-height: 46svh;
+    max-height: var(--sheet, 46svh);
     padding: 16px 14px 12px;
   }
 

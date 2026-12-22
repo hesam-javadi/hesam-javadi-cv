@@ -4,7 +4,7 @@ import styles from './PlainResume.module.css'
 
 const bareUrl = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')
 
-export default function PlainResume({ onClose }: { onClose?: () => void }) {
+export default function PlainResume({ onClose, notice }: { onClose?: (byKeyboard: boolean) => void; notice?: string }) {
   const headingId = useId()
   const headingRef = useRef<HTMLHeadingElement>(null)
 
@@ -15,7 +15,7 @@ export default function PlainResume({ onClose }: { onClose?: () => void }) {
   useEffect(() => {
     if (!onClose) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') onClose(true)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -27,10 +27,16 @@ export default function PlainResume({ onClose }: { onClose?: () => void }) {
     <div className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby={headingId}>
       {onClose && (
         <div className={styles.bar}>
-          <button type="button" className={styles.back} onClick={onClose}>
+          <button type="button" className={styles.back} onClick={(e) => onClose(e.detail === 0)}>
             Back to the 3D journey
           </button>
         </div>
+      )}
+
+      {notice && (
+        <p className={styles.bar} role="status">
+          {notice}
+        </p>
       )}
 
       <article className={styles.sheet}>

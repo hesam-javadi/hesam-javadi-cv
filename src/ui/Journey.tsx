@@ -28,6 +28,11 @@ const panels: Partial<Record<ZoneId, () => ReactNode>> = {
   contact: () => <ContactPanel />,
 }
 
+/** Standing still, an empty panel fills itself in this long. */
+const FILL_SECONDS = 2.2
+/** Walking, the panel is complete this much sooner than the area is crossed. */
+const WALK_LEAD = 1.6
+
 /** A zone's story range. Its panel is a fixed overlay that toggles `data-visible` from the conductor. */
 function ZoneSection({ zone, start, end }: { zone: ZoneSpec; start: number; end: number }) {
   const panelRef = useRef<HTMLDivElement>(null)
@@ -36,6 +41,11 @@ function ZoneSection({ zone, start, end }: { zone: ZoneSpec; start: number; end:
     const el = panelRef.current
     if (!el) return
     let last = ''
+    // How much of the panel has been filled in, 0..1. Walking fills it a little ahead of him,
+    // and standing still fills the rest, so stopping (or jumping here) never leaves it half empty.
+    let filled = 0
+    let stillFor = 0
+    let lastTime = performance.now()
 
     // If the panel's content is taller than its box, scroll it in step with the walk, so
     // the reader sees every line by the time he reaches the end of the zone. Touching the
@@ -43,6 +53,7 @@ function ZoneSection({ zone, start, end }: { zone: ZoneSpec; start: number; end:
     // The mouse wheel walks him instead, so it does not count.
     let scroller: HTMLElement | null = null
     let handsOffUntil = 0
+    let idleScroll = 0
     const findScroller = () => {
       scroller = null
       let best = 0
@@ -70,16 +81,33 @@ function ZoneSection({ zone, start, end }: { zone: ZoneSpec; start: number; end:
     const off = onFrame(() => {
       // Follow what the world shows (smooth), so panels change with the character, not ahead of him.
       const local = (conductor.smooth - start) / (end - start)
-      const visible = local >= zone.panel[0] && local <= zone.panel[1] ? 'true' : 'false'
+      // Up for as long as he is in the area, edge to edge: wherever he comes to rest, it is there.
+      const visible = local >= 0 && local <= 1 ? 'true' : 'false'
+      const now = performance.now()
+      const dt = Math.min((now - lastTime) / 1000, 0.1)
+      lastTime = now
       if (visible !== last) {
         el.dataset.visible = visible
         last = visible
-        if (visible === 'true') findScroller()
+        if (visible === 'true') {
+          findScroller()
+          filled = 0
+          stillFor = 0
+        }
       }
-      set('--local', Math.min(Math.max(local, 0), 1).toFixed(4))
+      if (visible === 'true') {
+        stillFor = conductor.input || conductor.traveling ? 0 : stillFor + dt
+        if (stillFor > 0.3) filled += dt / FILL_SECONDS
+        filled = Math.min(Math.max(filled, local * WALK_LEAD), 1)
+        set('--local', filled.toFixed(4))
+      }
       const sc = scroller as HTMLElement | null
-      if (sc && visible === 'true' && performance.now() > handsOffUntil) {
-        const k = Math.min(Math.max((local - zone.panel[0] - 0.12) / (zone.panel[1] - zone.panel[0] - 0.3), 0), 1)
+      if (sc && visible === 'true' && now > handsOffUntil) {
+        // The last card is for tapping, so it holds still.
+        const walked = zone.id === 'contact' ? 0 : Math.min(Math.max((local - 0.18) / 0.58, 0), 1)
+        // Standing still: leave time to read the top, then drift down slowly.
+        idleScroll = Math.max(walked, stillFor > 4 && zone.id !== 'contact' ? Math.min(1, idleScroll + dt / 10) : stillFor > 0 ? idleScroll : 0)
+        const k = idleScroll
         const target = (sc.scrollHeight - sc.clientHeight) * k
         sc.scrollTop += (target - sc.scrollTop) * 0.15
       }
@@ -94,7 +122,7 @@ function ZoneSection({ zone, start, end }: { zone: ZoneSpec; start: number; end:
   }, [start, end, zone])
 
   return (
-    <section id={zone.id} aria-label={zone.label} className={s.zone}>
+    <section id={zone.id} aria-label={zone.label} className={s.zone} tabIndex={-1}>
       <div ref={panelRef} className={s.sticky} data-zone={zone.id} data-job={jobs.has(zone.id) || undefined} data-visible="false">
         {jobs.has(zone.id) && <JobTag id={zone.id as Experience['id']} />}
         {panels[zone.id]?.()}

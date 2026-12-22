@@ -3,9 +3,10 @@
 // it once a frame. A section jump only announces the area he arrives in.
 
 import { conductor } from './conductor/conductor'
-import { airPeak, samplePath, type Segment } from './conductor/timeline'
+import { FINISH, airPeak, samplePath, type Segment } from './conductor/timeline'
 import { emit, onWorldEvent } from './events'
 import { cuesOf } from './transitions'
+import { visit } from './visit'
 
 let last: Segment | null = null
 let lastLocal = 0
@@ -31,6 +32,10 @@ export function announce(segment: Segment, local: number) {
       if (sample.air >= 0) emit({ type: 'takeoff', zone: zone.id, height: Math.max(0, airPeak(zone, sample.air) - sample.y) })
     }
     lastAir = sample.air
+    if (zone.id === 'contact' && local >= FINISH && conductor.snap.phase === 'none' && !visit.has('finished')) {
+      visit.set('finished', true)
+      emit({ type: 'finish' })
+    }
   } else {
     const scene = segment.transition.id
     if (entered && !jumped) emit({ type: 'scene-start', scene, dir })

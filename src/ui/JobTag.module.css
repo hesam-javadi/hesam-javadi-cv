@@ -5,7 +5,7 @@
 }
 
 .tag[data-job='pasargad'] {
-  --accent: #3fd0a6;
+  --accent: #25c48a;
 }
 
 .tag[data-job='parbaz'] {
@@ -20,7 +20,7 @@
   --accent: #ff8a1f;
 }
 
-@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+@media (max-width: 760px), (max-aspect-ratio: 9/10), (max-height: 480px) and (orientation: landscape) {
   .tag {
     display: grid;
     gap: 2px;

@@ -1,13 +1,14 @@
 // Shared building blocks for the zone worlds: text labels, progress helpers, clouds and
 // collectible coins. Everything is toon-shaded with ink outlines like the character.
 
-import { useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Text } from '@react-three/drei'
 import { type ThreeElements } from '@react-three/fiber'
 import { ExtrudeGeometry, MathUtils, Shape, Vector3, type Group } from 'three'
 import labelFont from '@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-700-normal.woff?url'
 import monoFont from '@fontsource/space-mono/files/space-mono-latin-700-normal.woff?url'
 import { conductor } from '../conductor/conductor'
+import { collectCoin, hasCoin, placeCoin } from '../coins'
 import { emit } from '../events'
 import { segments, type TransitionId, type ZoneId } from '../conductor/timeline'
 import { driver } from '../character/driver'
@@ -78,31 +79,43 @@ export function Cloud({ scale = 1, color = '#ffffff', outline = OUTLINE.prop, ..
   )
 }
 
-/**
- * A spinning coin that pops and vanishes when the character walks past it, and comes back
- * when he walks back. Purely a function of position, so it is reversible.
- */
+/** Seconds a picked-up coin takes to pop and vanish. */
+const COIN_POP = 0.35
+
+/** A spinning coin. Walking into it picks it up, once per trip (see coins.ts). */
 export function Coin({ x, y, z = 0, color = '#f2c14e', star }: { x: number; y: number; z?: number; color?: string; star?: boolean }) {
   const ref = useRef<Group>(null)
-  const worldX = useRef<number | null>(null)
+  const id = useRef('')
+  const worldX = useRef(0)
   const lastPast = useRef(0)
-  useZoneFrame((state) => {
+  const pop = useRef(0)
+  useEffect(() => {
+    // Its place in the world names it. The parents never move, so this holds for good.
     const g = ref.current
     if (!g) return
-    if (worldX.current === null) worldX.current = g.parent ? g.parent.getWorldPosition(tmp).x + x : x
+    worldX.current = g.getWorldPosition(tmp).x
+    id.current = worldX.current.toFixed(2)
+    return placeCoin(id.current)
+  }, [])
+  useZoneFrame((state, delta) => {
+    const g = ref.current
+    if (!g || !id.current) return
     const past = driver.position.x - worldX.current
-    // Walking into it forwards picks it up. A longer stride than this is a section jump.
-    if (lastPast.current < 0 && past >= 0 && past - lastPast.current < 1) {
+    // A longer stride than this is a section jump, not a step.
+    const crossed = lastPast.current * past <= 0 && lastPast.current !== past && Math.abs(past - lastPast.current) < 1
+    lastPast.current = past
+    if (crossed && !hasCoin(id.current)) {
       g.getWorldPosition(tmp)
+      collectCoin(id.current)
       emit({ type: 'coin', x: tmp.x, y: tmp.y, z: tmp.z })
     }
-    lastPast.current = past
-    const collected = clamp01(past / 0.5)
-    g.rotation.y = state.clock.elapsedTime * 3 + x
-    g.position.y = y + Math.sin(state.clock.elapsedTime * 2 + x) * 0.06 + collected * 0.9
-    const s = collected < 1 ? 1 + collected * 0.4 : 0
-    g.scale.setScalar(Math.max(0.0001, s * (1 - collected * 0.9)))
-    g.visible = collected < 1
+    pop.current = hasCoin(id.current) ? Math.min(1, pop.current + delta / COIN_POP) : 0
+    const k = pop.current
+    g.visible = k < 1
+    if (!g.visible) return
+    g.rotation.y = state.clock.elapsedTime * 3 + x + k * 9
+    g.position.y = y + Math.sin(state.clock.elapsedTime * 2 + x) * 0.06 + (1 - (1 - k) * (1 - k)) * 0.8
+    g.scale.setScalar(Math.max(0.0001, (1 + Math.sin(k * Math.PI) * 0.45) * (1 - k * k * 0.95)))
   })
   return (
     <group ref={ref} position={[x, y, z]}>

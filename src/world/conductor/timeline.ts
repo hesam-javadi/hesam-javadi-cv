@@ -63,7 +63,7 @@ export interface ZoneSpec {
   origin: [number, number]
   path: PathNode[]
   length: number
-  /** Local progress window in which the zone's DOM panel is shown. */
+  /** Local progress window around the panel: its arrival sound plays at either edge. */
   panel: [number, number]
   camera: CameraFraming
   /** Background gradient, top to bottom. */
@@ -352,13 +352,18 @@ export function zoneSegment(id: ZoneId) {
   return segments.find((s) => s.kind === 'zone' && s.zone.id === id) as Extract<Segment, { kind: 'zone' }>
 }
 
+/** Local progress through the last area where the finish flag stands. */
+export const FINISH = 0.76
+
 /**
- * Where the opening and the section links land: a little way into each zone, so its panel
- * has already started revealing its first lines when he arrives.
+ * Where the opening and the section links land: a little way into each zone.
  */
 export const checkpoints = zoneOrder.map((id) => {
   const seg = zoneSegment(id)
-  return id === 'hero' ? 0 : seg.start + Math.max(seg.zone.panel[0] + 0.02, 0.16) * (seg.end - seg.start)
+  if (id === 'hero') return 0
+  // The last stop is about arriving: he lands by the finish flag.
+  const local = id === 'contact' ? FINISH + 0.03 : 0.16
+  return seg.start + local * (seg.end - seg.start)
 })
 
 /** The zone the reader is "in" for HUD purposes; a transition counts as its destination once past halfway. */

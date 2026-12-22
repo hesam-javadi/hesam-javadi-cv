@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Canvas, advance, useFrame } from '@react-three/fiber'
+import { Canvas, advance, useFrame, useThree } from '@react-three/fiber'
 import { MathUtils, WebGLRenderer, type AmbientLight, type DirectionalLight, type HemisphereLight, type Mesh } from 'three'
 import { direct, world } from './director'
-import { conductor, onFrame, step } from './conductor/conductor'
+import { conductor, onFrame, setWorldReady, step } from './conductor/conductor'
 import { driver } from './character/driver'
 import { heroAnchor } from './framing'
 import CameraRig from './camera/CameraRig'
@@ -12,6 +12,7 @@ import { OutlineContext } from './character/toon'
 import InkViewport from './character/InkViewport'
 import SpeedLines from './fx/SpeedLines'
 import SnapFx from './fx/SnapFx'
+import DustPuffs from './fx/DustPuffs'
 import { snapScale } from './fx/snap'
 import QualityGovernor from './QualityGovernor'
 import { qualityLevels, startLevel } from './quality'
@@ -28,8 +29,12 @@ function Director() {
   useFrame((state, delta) => {
     if (import.meta.env.DEV) Object.assign(window, { __scene: state.scene, __gl: state.gl })
     direct(Math.min(delta, 1 / 30))
-    if (frames.current < 3 && ++frames.current === 3) state.gl.domElement.dataset.ready = 'true'
+    if (frames.current < 3 && ++frames.current === 3) {
+      state.gl.domElement.dataset.ready = 'true'
+      setWorldReady(true)
+    }
   }, -3)
+  useEffect(() => () => setWorldReady(false), [])
   return null
 }
 
@@ -157,6 +162,45 @@ function createRenderer(defaults: { canvas: unknown }) {
   return new WebGLRenderer({ canvas, context: context ?? undefined, antialias, alpha: false, powerPreference: 'high-performance' })
 }
 
+/** How long the browser gets to bring a lost graphics connection back. */
+const RESTORE_WITHIN = 4000
+
+/**
+ * If the browser drops the graphics connection and does not restore it while the page is in
+ * view, this throws, and the boundary around the stage opens the plain resume.
+ */
+function LostGraphics() {
+  const canvas = useThree((state) => state.gl.domElement)
+  const [gone, setGone] = useState(false)
+  useEffect(() => {
+    let lost = false
+    let timer = 0
+    const wait = () => {
+      window.clearTimeout(timer)
+      if (lost && document.visibilityState === 'visible') timer = window.setTimeout(() => setGone(true), RESTORE_WITHIN)
+    }
+    const onLost = () => {
+      lost = true
+      wait()
+    }
+    const onRestored = () => {
+      lost = false
+      wait()
+    }
+    canvas.addEventListener('webglcontextlost', onLost)
+    canvas.addEventListener('webglcontextrestored', onRestored)
+    document.addEventListener('visibilitychange', wait)
+    return () => {
+      window.clearTimeout(timer)
+      canvas.removeEventListener('webglcontextlost', onLost)
+      canvas.removeEventListener('webglcontextrestored', onRestored)
+      document.removeEventListener('visibilitychange', wait)
+    }
+  }, [canvas])
+  if (gone) throw new Error('The graphics connection was lost')
+  return null
+}
+
 export default function Stage() {
   const [level, setLevel] = useState(firstLevel)
   const quality = levels[level] ?? { dpr: 1, outlines: true }
@@ -170,6 +214,7 @@ export default function Stage() {
         camera={{ fov: 30, near: 0.1, far: 400, position: [0, 17, 12] }}
       >
         <QualityGovernor levels={levels} start={firstLevel} onChange={setLevel} />
+        <LostGraphics />
         <InkViewport />
         <Sky />
         <Director />
@@ -182,6 +227,7 @@ export default function Stage() {
         </OutlineContext.Provider>
         <SpeedLines />
         <SnapFx />
+        <DustPuffs />
       </Canvas>
     </div>
   )

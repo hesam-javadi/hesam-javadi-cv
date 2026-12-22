@@ -97,7 +97,7 @@ canvas {
 
 /* On the docked layout a job's name tag (see JobTag) shows the company, role and dates, so the
    panel's own copies of them are kept for screen readers only. */
-@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+@media (max-width: 760px), (max-aspect-ratio: 9/10), (max-height: 480px) and (orientation: landscape) {
   .tagged {
     position: absolute !important;
     width: 1px;

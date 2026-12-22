@@ -156,16 +156,16 @@ function Pennant({ x, title, subtitle, color }: { x: number; title: string; subt
   )
 }
 
-/** The graduation cap: always a little ahead of him, because the degree is still expected. */
+/** The graduation cap: waits ahead of him, then floats along just above his head, because the degree is still expected. */
 function GraduationCap({ year }: { year: string }) {
   const ref = useRef<Group>(null)
-  const homeX = 16.2
+  const homeX = 13.4
   useZoneFrame((state) => {
     const g = ref.current
     if (!g) return
-    const near = clamp01((driver.position.x - (ORIGIN[0] + homeX - 3.5)) / 3)
-    g.position.x = homeX + near * 1.4
-    g.position.y = 2.6 + near * 0.8 + Math.sin(state.clock.elapsedTime * 1.6) * 0.12
+    const near = clamp01((driver.position.x - (ORIGIN[0] + homeX - 3)) / 3)
+    g.position.x = Math.max(homeX, driver.position.x - ORIGIN[0] + 0.35)
+    g.position.y = 2.6 + near * 0.35 + Math.sin(state.clock.elapsedTime * 1.6) * 0.12
     g.rotation.y = Math.sin(state.clock.elapsedTime * 0.8) * 0.4
   })
   return (

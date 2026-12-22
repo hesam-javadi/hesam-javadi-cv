@@ -139,7 +139,7 @@
 }
 
 /* Portrait: one button at each edge, just above the docked panel (beside him, not on him). */
-@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+@media (max-width: 760px), (max-aspect-ratio: 9/10), (max-height: 480px) and (orientation: landscape) {
   .controls {
     --size: 60px;
     --bottom: calc(54svh + 12px);
@@ -173,5 +173,46 @@
 
   .controls[data-tip='true'] .tip {
     translate: 0 0;
+  }
+}
+
+/* Phones held sideways: one button under each thumb, in the bottom corners. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .controls {
+    --size: 60px;
+    --bottom: 16px;
+  }
+
+  .button[data-dir='back'] {
+    left: 12px;
+  }
+
+  .button[data-dir='forward'] {
+    left: auto;
+    right: 12px;
+  }
+
+  /* Under his feet, where it covers nothing to read. */
+  .tip,
+  .controls[data-tip='true'] .tip {
+    left: 84px;
+    right: auto;
+    bottom: 24px;
+  }
+
+  .tip::after {
+    display: none;
+  }
+}
+
+/* Narrow phones: two lines, so the tip stays beside his face. */
+@media (max-width: 400px) and (orientation: portrait) {
+  .tip {
+    width: min-content;
+    min-width: 108px;
+    border-radius: 16px;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
   }
 }

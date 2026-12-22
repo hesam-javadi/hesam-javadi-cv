@@ -12,6 +12,11 @@ export function useStarted() {
   return useSyncExternalStore(onFrame, () => conductor.started, () => false)
 }
 
+/** Start was pressed and the 3D world is still loading. */
+export function useWaiting() {
+  return useSyncExternalStore(onFrame, () => conductor.waiting, () => false)
+}
+
 /** Whether a touch screen is in use, so controls and hints show buttons instead of keys. */
 export function useTouchMode() {
   return useSyncExternalStore(onFrame, () => conductor.touch, () => false)

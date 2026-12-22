@@ -66,12 +66,22 @@
 }
 
 /* Portrait: above the forward button, at the thumb's edge. */
-@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+@media (max-width: 760px), (max-aspect-ratio: 9/10), (max-height: 480px) and (orientation: landscape) {
   .button[data-touch='true'] {
     left: auto;
     right: 12px;
     bottom: calc(54svh + 12px + 60px + 16px);
     max-width: calc(50vw - 24px);
     white-space: normal;
+  }
+}
+
+/* Sideways: beside the back button, clear of the card. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .button[data-touch='true'] {
+    left: 84px;
+    right: auto;
+    bottom: 18px;
+    max-width: calc(46vw - 96px);
   }
 }
