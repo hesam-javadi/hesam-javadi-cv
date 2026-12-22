@@ -75,7 +75,8 @@ export default function Traveller() {
           {LABELS.approved}
         </Label>
       </group>
-      <group ref={paper} position={[0, 0.34, -0.04]}>
+      {/* It leans out from under the awning. */}
+      <group ref={paper} position={[0, 0.34, -0.02]} rotation={[0.42, 0, 0]}>
         <Batch make={receipt} />
       </group>
       <group ref={name} position={[0, -0.5, 0.09]}>

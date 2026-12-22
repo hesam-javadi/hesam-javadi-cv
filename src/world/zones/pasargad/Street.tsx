@@ -50,7 +50,7 @@ const houses = () =>
   }).flat()
 
 const trees = () =>
-  [4.75, 26.4].flatMap((x) => [
+  [4.2, 26.4].flatMap((x) => [
     cylinder(0.13, 0.18, 2.4, '#8a6a4a', { at: [x, 1.2, -5.4] }, 8),
     ball(1, LEAF, { at: [x, 3.1, -5.4] }),
     ball(0.65, LEAF, { at: [x + 0.7, 2.7, -5.2] }),
@@ -63,8 +63,8 @@ export default function Street() {
       <Batch make={mountains} outline={0} glow />
       <Batch make={houses} outline={0} glow />
       <Batch make={trees} outline={OUTLINE.prop} />
-      <mesh position={[13, -0.04, -4.8]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[44, 7.4]} />
+      <mesh position={[13, -0.04, -5.4]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[44, 8.6]} />
         <meshBasicMaterial color={GROUND} />
       </mesh>
     </group>

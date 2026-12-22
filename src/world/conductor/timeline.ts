@@ -147,8 +147,8 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     ],
     length: 3.4,
     panel: [0.06, 0.94],
-    // Portrait: a little further back, so the signs clear the top buttons.
-    camera: { ...gameCamera, ndcX: -0.2, portrait: { zoom: 1.6 } },
+    // Portrait: a little further back and lower, so the signs clear the top buttons.
+    camera: { ...gameCamera, ndcX: -0.2, portrait: { zoom: 1.6, ndcY: 0.2 } },
     sky: ['#a9cdea', '#ffe6cc'],
   },
   parbaz: {

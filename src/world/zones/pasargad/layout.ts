@@ -17,7 +17,7 @@ export const TRAVELLER = 11
 const TRAVELLER_SPOT = spot(TRAVELLER)
 
 /** Standing on the counter, to the right of the customer. */
-const COUNTER_SPOT = [22, 1.69, -1.5] as const
+const COUNTER_SPOT = [22, 1.69, -1.44] as const
 /** Where each of the terminal's four lights turns on. */
 export const STEPS = [...CHECK_X, 14.8]
 

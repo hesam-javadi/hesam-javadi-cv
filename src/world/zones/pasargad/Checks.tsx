@@ -137,7 +137,11 @@ function Check({ index }: { index: number }) {
   )
 }
 
-const platform = () => [box([4.6, 0.9, 2.2], NAVY, { at: [8.6, 0.45, 0], radius: 0.12 })]
+const platform = () => [
+  box([4.6, 0.9, 2.2], NAVY, { at: [8.6, 0.45, 0], radius: 0.12 }),
+  // Plaques, so the words stay clear of the houses behind them.
+  ...CHECK_X.map((x) => box([1.4, 0.58, 0.05], CREAM, { at: [x, 3.37, -2.26], radius: 0.02 })),
+]
 
 export default function Checks() {
   return (
