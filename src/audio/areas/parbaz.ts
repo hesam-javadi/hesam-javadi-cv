@@ -40,6 +40,6 @@ export const parbaz: AreaSound = {
     { x: 0.3, play: 'tick' },
     { x: 2.4, play: 'tick', pitch: 1.122 },
     { x: 4.5, play: 'tick', pitch: 1.335 },
-    { x: 22.2, play: 'target' },
+    { x: 20.6, play: 'target' },
   ],
 }

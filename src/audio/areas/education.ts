@@ -23,6 +23,7 @@ export const education: AreaSound = {
   },
   cues: [
     { x: 0.5, play: 'school-bell' },
-    { x: 14.5, play: 'chalk' },
+    // Passing the middle of the chalkboard.
+    { x: 11.2, play: 'chalk' },
   ],
 }
