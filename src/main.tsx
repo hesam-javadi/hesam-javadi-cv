@@ -8,9 +8,11 @@ import '@fontsource/space-mono/400.css'
 import '@fontsource/space-mono/700.css'
 import './styles/global.css'
 import App from './App'
+import { startAudio } from './audio'
 import { startConductor } from './world/conductor/conductor'
 
 startConductor()
+startAudio()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

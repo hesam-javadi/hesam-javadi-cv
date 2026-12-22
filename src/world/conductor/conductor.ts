@@ -9,7 +9,12 @@
 // the opening on its own. Walking back past the first zone returns to the title screen.
 // Section links teleport: he snaps away in a puff of dust and re-forms at the destination.
 
+import { runAction, updateActions } from '../actions'
+import { emit } from '../events'
+import { visit } from '../visit'
 import { atomicRanges, checkpoints, paceAt, resolve, totalLength, zoneWidth } from './timeline'
+
+export { emit, onWorldEvent, type WorldEvent } from '../events'
 
 type Listener = () => void
 type Dir = -1 | 0 | 1
@@ -49,26 +54,6 @@ export const conductor: ConductorState = {
   touch: false,
   reducedMotion: false,
   snap: { phase: 'none', t: 0 },
-}
-
-// ---------- tiny event bus for character reactions ----------
-
-export type WorldEvent =
-  | { type: 'jump' }
-  | { type: 'teleported' }
-  /** The reader tried to move on the title screen; the Start button answers. */
-  | { type: 'nudge-start' }
-  | { type: 'pointer-click'; x: number; y: number; onCharacter?: boolean }
-
-const eventListeners = new Set<(e: WorldEvent) => void>()
-export function emit(e: WorldEvent) {
-  eventListeners.forEach((fn) => fn(e))
-}
-export function onWorldEvent(fn: (e: WorldEvent) => void) {
-  eventListeners.add(fn)
-  return () => {
-    eventListeners.delete(fn)
-  }
 }
 
 // ---------- frame subscription for DOM consumers ----------
@@ -235,8 +220,31 @@ function onTouchEnd(e: TouchEvent) {
   }
 }
 
+/** Typing, or on a control that has its own use for Space. */
+const usesSpace = (el: Element | null) =>
+  !!el?.closest('a, button, summary, input, textarea, select, [contenteditable], [role="button"]')
+
+/** Standing on solid ground with the controls his: the only time he can use things or hop. */
+function canAct() {
+  if (!conductor.started || teleport || auto || lock || plainOpen()) return false
+  return !atomicAt(conductor.smooth)
+}
+
+/** The action button: use what is in reach, or hop if there is nothing. */
+export function pressAction() {
+  if (canAct() && !runAction()) emit({ type: 'jump' })
+}
+
 function onKeyDown(e: KeyboardEvent) {
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || plainOpen()) return
+  if (e.code === 'Space') {
+    if (usesSpace(document.activeElement)) return
+    e.preventDefault()
+    if (e.repeat) return
+    if (conductor.started) pressAction()
+    else nudge()
+    return
+  }
   if (e.code !== 'ArrowRight' && e.code !== 'ArrowLeft') return
   const tag = (document.activeElement as HTMLElement | null)?.tagName
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
@@ -266,6 +274,7 @@ function nudge() {
 export function startJourney() {
   if (conductor.started) return
   conductor.started = true
+  visit.reset()
   auto = { target: checkpoints[1] }
   emit({ type: 'jump' })
 }
@@ -382,7 +391,15 @@ export function step(now: number) {
   conductor.traveling = !!auto || !!lock
   conductor.knocking = !conductor.started && !teleport && !conductor.freeze && !plainOpen() && requested(now) !== 0
   conductor.velocity = teleport ? 0 : (conductor.smooth - prev) / dt
+  updateActions(standing())
   frameListeners.forEach((fn) => fn())
+}
+
+/** Where he stands, in his area's own units, while he is able to use things. */
+function standing() {
+  if (!canAct()) return null
+  const { segment, local } = resolve(conductor.smooth)
+  return segment.kind === 'zone' ? { zone: segment.zone.id, x: local * zoneWidth(segment.zone) } : null
 }
 
 function onVisibility() {
