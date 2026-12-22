@@ -107,3 +107,16 @@
     font-size: var(--step--1);
   }
 }
+
+/* Large monitors: grow with the cards (see Journey.module.css). */
+@media (min-width: 1900px) and (min-height: 1000px) {
+  .hint > * {
+    zoom: 1.2;
+  }
+}
+
+@media (min-width: 2400px) and (min-height: 1250px) {
+  .hint > * {
+    zoom: 1.45;
+  }
+}

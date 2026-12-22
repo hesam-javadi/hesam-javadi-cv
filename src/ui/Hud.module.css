@@ -16,6 +16,11 @@
   pointer-events: auto;
 }
 
+/* The open areas list lies over the walk buttons, so every row can be tapped. */
+.hud:has(.areas[aria-expanded='true']) {
+  z-index: 30;
+}
+
 /* The engine room is the one dark zone; the HUD inverts with it. */
 .hud[data-zone='skills'] {
   --hud-ink: var(--paper);
@@ -278,8 +283,9 @@
   }
 }
 
-/* Phones: one button names the area and opens the list; the job tag carries the dates. */
-@media (max-width: 760px) {
+/* Phones, and touch screens too narrow for the full map (their dots cannot show a name on
+   hover): one button names the area and opens the list. */
+@media (max-width: 760px), (max-width: 1100px) and (pointer: coarse) {
   .hud {
     grid-template-columns: auto auto 1fr;
     gap: 8px;
@@ -417,5 +423,18 @@
   }
   .action {
     padding: 8px 9px;
+  }
+}
+
+/* Large monitors: grow with the cards (see Journey.module.css). */
+@media (min-width: 1900px) and (min-height: 1000px) {
+  .hud {
+    zoom: 1.2;
+  }
+}
+
+@media (min-width: 2400px) and (min-height: 1250px) {
+  .hud {
+    zoom: 1.45;
   }
 }

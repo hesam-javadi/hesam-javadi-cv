@@ -75,3 +75,11 @@
     align-content: stretch;
   }
 }
+
+/* The smallest sideways phones: a little more of the width goes to the card. */
+@media (max-width: 600px) and (max-height: 480px) and (orientation: landscape) {
+  .sticky {
+    padding-left: 41%;
+    padding-right: 78px;
+  }
+}

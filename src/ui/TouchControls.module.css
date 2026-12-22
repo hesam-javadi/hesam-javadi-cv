@@ -216,3 +216,15 @@
     white-space: normal;
   }
 }
+
+/* Small sideways phones: two lines, so the tip ends before the card. */
+@media (max-width: 700px) and (max-height: 480px) and (orientation: landscape) {
+  .tip {
+    width: min-content;
+    min-width: 124px;
+    border-radius: 16px;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+  }
+}
