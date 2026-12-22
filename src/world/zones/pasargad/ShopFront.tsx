@@ -16,7 +16,7 @@ import { Customer, Shopkeeper } from './People'
 import { eased, walked } from './progress'
 import { useShop } from './shops'
 
-const COUNTER = [20.7, 0.9, -1.6] as const
+const COUNTER = [20.95, 0.9, -1.6] as const
 const MORTAR = '#c07f54'
 
 const pavement = () => [
@@ -32,7 +32,7 @@ const building = () => [
   ]),
   box([3.0, 0.62, 0.12], CREAM, { at: [0, 3.42, 0.5], radius: 0.05 }),
   box([3.1, 0.8, 0.5], CREAM, { at: [COUNTER[0] - 20.4, COUNTER[1], COUNTER[2] + 2.6], radius: 0.05 }),
-  ...[-1, 0, 1].map((i) => chip([0.8, 0.46, 0.02], '#f0dcbc', { at: [0.3 + i * 0.98, 0.92, 1.255] })),
+  ...[-1, 0, 1].map((i) => chip([0.8, 0.46, 0.02], '#f0dcbc', { at: [0.55 + i * 0.98, 0.92, 1.255] })),
 ]
 const interior = () => [
   chip([3.2, 2.1, 0.05], INTERIOR, { at: [0, 1.6, -0.5] }),

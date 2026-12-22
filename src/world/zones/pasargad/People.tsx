@@ -53,7 +53,7 @@ export function Shopkeeper() {
     hand.current.rotation.z = 0.2 + up * (2.5 + sway(clock.elapsedTime * 4, 0.25))
   })
   return (
-    <group position={[20.35, 0.5, -2.55]}>
+    <group position={[20.6, 0.5, -2.55]}>
       <Batch make={shopkeeper} />
       <group ref={hand} position={[0.25, 1.02, 0.03]}>
         <Batch make={shopkeeperArm} />
@@ -75,7 +75,7 @@ export function Customer() {
     hand.current.rotation.x = -MathUtils.lerp(0.1, 1.75, raised) + tap * 0.3
   })
   return (
-    <group position={[21.2, 0.5, -1]} rotation={[0, 1.75, 0]}>
+    <group position={[21.45, 0.5, -1]} rotation={[0, 1.75, 0]}>
       <Batch make={customer} />
       <group ref={hand} position={[0.24, 1.02, 0.03]}>
         <Batch make={customerArm} />

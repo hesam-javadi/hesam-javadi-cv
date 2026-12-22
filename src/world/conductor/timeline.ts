@@ -141,6 +141,9 @@ export const zones: Record<ZoneId, ZoneSpec> = {
       { x: 16.2, y: 0 },
       // Onto the shop's raised pavement.
       { x: 17.7, y: 0.5, jump: 0.55 },
+      { x: 22.2, y: 0.5 },
+      // Half speed past the counter, so the first payment can be seen and the Pay button caught.
+      { x: 23.4, y: 0.5, pace: 1.6 },
       { x: 23.9, y: 0.5 },
       { x: 25.1, y: 0, jump: 0.35 },
       { x: 26, y: 0 },

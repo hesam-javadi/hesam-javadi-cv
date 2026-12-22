@@ -12,8 +12,10 @@ const REACHED_BANK = 1.1
 const BACK = 1.9
 const LENGTH = 2.4
 
-export const PAY_X = 22.9
-export const PAY_REACH = 0.7
+// Just past the terminal, where he no longer hides it, and close enough that a phone (about two
+// units either side of him) still has the card, the terminal and its receipt on screen.
+export const PAY_X = 22.95
+export const PAY_REACH = 0.4
 
 let running = false
 /** Scene clock at the start; NaN until the first frame after the press. */
