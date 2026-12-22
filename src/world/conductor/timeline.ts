@@ -50,6 +50,8 @@ export interface CameraFraming {
   fov: number
   /** Small downward tilt in radians, gives the platformer its slightly elevated feel. */
   tilt: number
+  /** The focus goes no further right than this x, in the area's own units. */
+  holdAt?: number
   /** Portrait screens (panel docked at the bottom): zoom factor on `view` and focus height. */
   portrait?: { zoom?: number; ndcY?: number }
 }
@@ -287,12 +289,13 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     origin: [254.1, 12],
     path: [
       { x: 0, y: 0 },
-      { x: 10, y: 0 },
+      { x: 9.3, y: 0 },
     ],
-    length: 2.2,
+    length: 2.05,
     panel: [0.12, 1],
     // Portrait: the closing card is taller than the other panels, so he stands a little higher.
-    camera: { ...gameCamera, view: 5.0, ndcX: 0.45, portrait: { ndcY: 0.4 } },
+    // The view stops by the flag while he takes his last steps, so the card never slides over it.
+    camera: { ...gameCamera, view: 5.0, holdAt: 8.7, ndcX: 0.45, portrait: { ndcY: 0.4 } },
     sky: ['#ffcfa8', '#f6a6b2'],
     restPose: 'celebrate',
   },
@@ -362,7 +365,7 @@ export function zoneSegment(id: ZoneId) {
 }
 
 /** Local progress through the last area where the finish flag stands. */
-export const FINISH = 0.76
+export const FINISH = 0.82
 
 /**
  * Where the opening and the section links land: a little way into each zone.

@@ -7,6 +7,8 @@ import { world } from '../state'
 import { conductor, onWorldEvent } from '../conductor/conductor'
 
 const center = new Vector3()
+/** The menu row along the top of the screen, with a little air (CSS px). */
+const MENU = 84
 
 /**
  * Places the camera so the framing's focus point lands at its NDC position with the
@@ -56,6 +58,13 @@ export default function CameraRig() {
       const offX = driver.position.x - (c.focus.x - (c.ndcX * c.view * state.size.width) / Math.max(1, state.size.height) / 2)
       c.focus.y += offY - MathUtils.clamp(offY, -reachY, reachY)
       c.focus.x += offX - MathUtils.clamp(offX, -reachX, reachX)
+    }
+
+    // A high jump lifts the view with him rather than taking his face behind the menu.
+    if (!scene && world.zoneId !== 'hero') {
+      const head = driver.position.y + CHARACTER_HEIGHT * GAME_SCALE
+      const top = c.focus.y + (c.view / 2) * (1 - (2 * MENU) / Math.max(1, state.size.height) - c.ndcY)
+      c.focus.y += Math.max(0, head - top)
     }
 
     dip.current = conductor.reducedMotion ? 0 : MathUtils.damp(dip.current, 0, 9, dt)
