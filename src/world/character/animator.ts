@@ -228,6 +228,7 @@ export class CharacterAnimator {
     const moved = Number.isNaN(this.lastPosition.x) ? 0 : d.position.x - this.lastPosition.x
     const jumped = Number.isNaN(this.lastPosition.x) || this.lastPosition.distanceToSquared(d.position) > 1
     this.lastPosition.copy(d.position)
+    if (jumped) this.arrive(airborne)
     const travel = jumped ? 0 : moved
     const speed = dt > 0 ? Math.abs(travel) / dt / d.scale : 0
     // Scenes may ask for a walk in place of travel (a platform moving with him).
@@ -374,7 +375,7 @@ export class CharacterAnimator {
     // Feet leave the ground's care in the air, in most scene poses, and in hops and spins.
     const grounded = !airborne && !this.hangs(d) && lift < 0.004
     w.ground = grounded ? damp(w.ground, 1, 24, dt) : damp(w.ground, 0, 26, dt)
-    this.placeFeet(dt, root, d, grounded, tap)
+    this.placeFeet(dt, root, d, grounded, jumped, tap)
 
     // ---- squash, flatten ----
     this.squash = damp(this.squash, d.squash * reactSquash, 18, dt)
@@ -412,6 +413,18 @@ export class CharacterAnimator {
   private specialMix = 1
   private fidget = 0
 
+  /** He has just appeared somewhere else (a section link): nothing of his last step comes along. */
+  private arrive(airborne: boolean) {
+    const w = this.weights
+    w.walk = 0
+    w.air = airborne ? 1 : 0
+    this.walking = false
+    this.pace = 0
+    this.lean = 0
+    this.leanVelocity = 0
+    this.twist = 0
+  }
+
   /** In a scene pose that is not standing on anything. */
   private hangs(d: CharacterDriver) {
     return !!d.special && !GROUNDED.has(d.special) && d.specialWeight > 0.4
@@ -436,14 +449,15 @@ export class CharacterAnimator {
    * Standing, they stay where they were left, and he takes a small step whenever his body has
    * turned or moved too far from them.
    */
-  private placeFeet(dt: number, root: Object3D, d: CharacterDriver, grounded: boolean, tap: number) {
+  private placeFeet(dt: number, root: Object3D, d: CharacterDriver, grounded: boolean, jumped: boolean, tap: number) {
     const facing = root.rotation.y
     const cos = Math.cos(facing)
     const sin = Math.sin(facing)
     const s = d.scale
     const toWorld = (x: number, z: number) => [d.position.x + (x * cos + z * sin) * s, d.position.z + (-x * sin + z * cos) * s]
     // Off the ground there is nothing to stand on: keep the feet under him for when he lands.
-    const reset = !grounded || !Number.isFinite(this.feet[0].x)
+    // Somewhere new, the spots they stood on are far away: start again from under him.
+    const reset = !grounded || jumped
     const along = this.twist
     const ca = Math.cos(along)
     const sa = Math.sin(along)
