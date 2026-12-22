@@ -97,10 +97,10 @@ const catalogue = define({
     const later = (at: number, pitch = 1) => ({ ...o, t: o.t + at, pitch: o.pitch * pitch })
     catalogue['card-tap'](later(0))
     const route = [1, 1.122, 1.26, 1.498]
-    route.forEach((p, i) => catalogue.light(later(0.3 + i * 0.24, p)))
-    ;[...route].reverse().forEach((p, i) => catalogue.light(later(1.3 + i * 0.24, p)))
-    catalogue.paid(later(2.3))
-    catalogue.receipt(later(2.45))
+    route.forEach((p, i) => catalogue.light(later(0.3 + i * 0.2, p)))
+    ;[...route].reverse().forEach((p, i) => catalogue.light(later(1.1 + i * 0.2, p)))
+    catalogue.paid(later(1.9))
+    catalogue.receipt(later(1.95))
   },
   'shop-change': (o) => (noise(o, { f: 1700, f2: 3300, q: 0.9, g: 0.12, a: 0.03, d: 0.1 }), bar(o, hz('F#5'), 0.06, 0.13, 0.25), bar(o, hz('B5'), 0.13, 0.13, 0.3)),
   tick: (o) => (noise(o, { f: 2800, q: 2, g: 0.12, d: 0.03 }), bar(o, hz('A5'), 0.03, 0.15, 0.25)),

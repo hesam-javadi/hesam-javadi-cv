@@ -81,7 +81,7 @@ export class LiveSound {
   play(id: SoundId, { gain = 1, pitch = 1 }: PlayOptions = {}) {
     const now = this.mixer.ctx.currentTime
     // The same sound twice in one instant is only louder, never better.
-    if (now - (this.lastPlay.get(id) ?? -1) < 0.045) return
+    if (now - (this.lastPlay.get(id) ?? -1) < 0.02) return
     this.lastPlay.set(id, now)
     sounds[id](outOn(this.mixer, 'sfx', now, gain, pitch))
   }
