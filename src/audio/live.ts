@@ -104,7 +104,8 @@ export class LiveSound {
         if (activeZoneAt(conductor.smooth) !== 'contact') this.play('pop')
         break
       case 'step':
-        footstep(outOn(this.mixer, 'sfx', now), this.surface(), e.foot === 'left' ? 0 : 1)
+        // His legs keep moving under the wing; only feet on the ground are heard.
+        if (!this.airborne()) this.step(e.foot === 'left' ? 0 : 1)
         break
       case 'takeoff':
         this.play(this.winged() ? 'wing-open' : 'jump')
@@ -129,6 +130,9 @@ export class LiveSound {
       case 'firework':
         if (e.auto) this.playTiring('firework')
         else this.play('firework')
+        break
+      case 'finish':
+        this.play('finale')
         break
       case 'reaction':
         if (REACTIONS[e.id]) this.play(REACTIONS[e.id])
@@ -213,6 +217,17 @@ export class LiveSound {
     const s = samplePath(zone, local)
     const airborne = !!zone.wing && (s.arc >= 0 || s.glide >= 0)
     return { x: local * zoneWidth(zone), flying: airborne, climbing: airborne && s.arc >= 0 && s.arc < 0.72 }
+  }
+
+  private step(side: 0 | 1) {
+    footstep(outOn(this.mixer, 'sfx', this.mixer.ctx.currentTime), this.surface(), side)
+  }
+
+  private airborne() {
+    const { segment, local } = resolve(conductor.smooth)
+    if (segment.kind !== 'zone') return false
+    const s = samplePath(segment.zone, local)
+    return s.arc >= 0 || s.glide >= 0
   }
 
   private winged() {
