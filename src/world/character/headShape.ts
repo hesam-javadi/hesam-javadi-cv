@@ -391,8 +391,32 @@ function loftGeometry(loft: Loft, rows: number, cols: number, bump?: (x: number,
   return finish(positions, indices, side)
 }
 
-/** The skin: the head loft with its relief; the face shader paints the beard by `side`. */
-export const headGeometry = () => loftGeometry(HEAD, 64, 64, relief)
+/**
+ * The skin: the head loft with its relief; the face shader paints the beard by `side` and the
+ * features by `paint`, which stays with the skin when its shape changes.
+ */
+export function headGeometry() {
+  const g = loftGeometry(HEAD, 48, 48, relief)
+  g.setAttribute('paint', g.attributes.position.clone())
+  return g
+}
+
+/** The same head as a boy: the forehead and eyes stay, the jaw is shorter and softer, the cheeks round. */
+export function childHeadGeometry() {
+  const g = loftGeometry(HEAD, 48, 48, (x, y, z) => relief(x, y, z) * 0.45)
+  const p = g.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i)
+    const low = smooth(Math.min(1, Math.max(0, (-0.19 - y) / 0.16)))
+    const cheek = Math.exp(-(((y + 0.13) / 0.07) ** 2))
+    const jaw = Math.exp(-(((y + 0.27) / 0.07) ** 2))
+    p.setX(i, p.getX(i) * (1 + 0.09 * cheek + 0.06 * jaw) * (1 - 0.06 * low))
+    p.setZ(i, p.getZ(i) - (p.getZ(i) > 0 ? 0.022 * low : 0))
+    if (y < -0.06) p.setY(i, -0.06 + (y + 0.06) * 0.72)
+  }
+  g.computeVertexNormals()
+  return g
+}
 
 /**
  * His nose: long and straight from between the brows, a defined tip, and nostril wings that
@@ -452,9 +476,10 @@ const hairlineAt = (a: number) => {
 /**
  * The hair: a closed shell from the skull out to the hair surface, starting at the hairline.
  * Thick at the front edge, it thins toward its edges over the ears and at the nape, like a fade.
- * `flat` keeps only a close crop, for under a helmet or cap.
+ * `flat` keeps only a close crop, for under a helmet or cap; `young` is a boy's: less of it on top,
+ * and falling lower over his forehead.
  */
-export function hairGeometry(flat = false, top?: Color, sides?: Color, rows = 22, cols = 66) {
+export function hairGeometry(flat = false, top?: Color, sides?: Color, young = false, rows = 22, cols = 66) {
   const crop = 0.012
   const positions: number[] = []
   const indices: number[] = []
@@ -472,7 +497,7 @@ export function hairGeometry(flat = false, top?: Color, sides?: Color, rows = 22
   for (let j = 0; j < cols; j++) {
     const a = -Math.PI + (2 * Math.PI * j) / cols
     const deg = (Math.abs(a) * 180) / Math.PI
-    const yb = hairlineAt(a)
+    const yb = hairlineAt(a) - (young ? 0.07 * smooth(Math.min(1, Math.max(0, (62 - deg) / 30))) : 0)
     // the front edge stays full; the sides and back thin out toward the edge
     const fade = Math.min(1, Math.max(0, (deg - 50) / 30))
     const oc: number[] = []
@@ -487,7 +512,7 @@ export function hairGeometry(flat = false, top?: Color, sides?: Color, rows = 22
         outer.x = inner.x + inner.nx * crop
         outer.z = inner.z + inner.nz * crop
       }
-      const k = flat ? 1 : 1 - fade * (1 - smooth(Math.min(1, t / 0.3)))
+      const k = flat ? 1 : (young ? 0.78 : 1) * (1 - fade * (1 - smooth(Math.min(1, t / 0.3))))
       let ox = inner.x + (outer.x - inner.x) * k
       const oy = Math.max(yi, flat ? yi : yi + (yo - yi) * k)
       let oz = inner.z + (outer.z - inner.z) * k
@@ -509,7 +534,7 @@ export function hairGeometry(flat = false, top?: Color, sides?: Color, rows = 22
     outerIds.push(oc)
     innerIds.push(ic)
   }
-  const outerTop = flat ? out(0, HEAD.top.y + crop, HEAD.top.z) : out(0, HAIR.top.y, HAIR.top.z)
+  const outerTop = flat ? out(0, HEAD.top.y + crop, HEAD.top.z) : out(0, HEAD.top.y + (HAIR.top.y - HEAD.top.y) * (young ? 0.78 : 1), HAIR.top.z)
   tint(flat ? 1 : 0)
   const innerTop = out(0, HEAD.top.y - 0.004, HEAD.top.z)
   tint(0)

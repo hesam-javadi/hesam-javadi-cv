@@ -48,13 +48,13 @@ export interface Gait {
  * The gait for a speed (his own units per second). Slow steps are short; as he speeds up they
  * lengthen until his legs reach no further, then the feet spend less time on the ground.
  */
-export function gaitFor(speed: number, out: Gait) {
+export function gaitFor(speed: number, out: Gait, legs = 1) {
   const run = ease(4.3, 6.4, speed)
   out.run = run
   out.stance = 0.64 - 0.13 * ease(1, 3.9, speed) - 0.12 * run
-  const reach = REACH * Math.min(1, 0.36 + 0.64 * Math.pow(clamp01(speed / 3.2), 0.75))
+  const reach = REACH * legs * Math.min(1, 0.36 + 0.64 * Math.pow(clamp01(speed / 3.2), 0.75))
   out.stride = reach / out.stance
-  out.effort = clamp01(reach / REACH)
+  out.effort = clamp01(reach / (REACH * legs))
   return out
 }
 

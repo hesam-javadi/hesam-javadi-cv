@@ -14,6 +14,7 @@ import { driver, type ExpressionId } from './character/driver'
 import Hesam from './character/Hesam'
 import Character from './character/Character'
 import { outfits } from './character/outfits'
+import { sizeAt } from './character/growth'
 import CameraRig from './camera/CameraRig'
 import { cameraTarget } from './framing'
 import type { OutfitId } from './conductor/timeline'
@@ -25,6 +26,7 @@ function params() {
   return {
     outfit: (q.get('outfit') ?? 'classic') as OutfitId,
     yaw: Number(q.get('yaw') ?? 15),
+    age: Number(q.get('age') ?? 1),
     pose: q.get('pose') as SpecialPose | null,
     expr: q.get('expr') as ExpressionId | null,
     walk: Number(q.get('walk') ?? 0),
@@ -100,7 +102,8 @@ function LabDirector() {
     driver.outfit = p.outfit
     driver.yaw = (p.yaw * Math.PI) / 180
     driver.snapYaw = !p.walk && !p.still
-    driver.scale = p.walk ? 0.82 : 1
+    driver.age = p.age
+    driver.scale = (p.walk ? 0.82 : 1) * sizeAt(p.age)
     driver.special = p.pose
     driver.specialWeight = p.pose ? 1 : 0
     driver.expression = p.expr
