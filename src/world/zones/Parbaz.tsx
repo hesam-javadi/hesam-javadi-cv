@@ -152,7 +152,7 @@ function VarioReadout() {
   useZoneFrame(() => {
     const g = ref.current
     if (!g) return
-    const climbing = world.zoneId === 'parbaz' && world.wing > 0.2 && driver.position.y > ORIGIN[1] + 0.3 && world.local < 0.5
+    const climbing = world.zoneId === 'parbaz' && world.wing > 0.2 && driver.position.y > ORIGIN[1] + 0.3 && world.local < 0.6
     g.visible = climbing
     if (!climbing) return
     g.position.set(driver.position.x + 0.9, driver.position.y + 2.3, 0.4)
@@ -233,7 +233,7 @@ function DistantPilots() {
 
 function LandingTarget() {
   return (
-    <group position={[22.6, 0.36, 0]} rotation={[-Math.PI / 2, 0, 0.08]}>
+    <group position={[21, 0.5, 0]} rotation={[-Math.PI / 2, 0, 0.08]}>
       {[1.1, 0.8, 0.5, 0.2].map((r, i) => (
         <mesh key={r} position={[0, 0, i * 0.004]}>
           <circleGeometry args={[r, 32]} />
@@ -259,8 +259,8 @@ export default function Parbaz() {
     () => [
       [18.6, 0.2],
       [19.4, 0.6],
-      [26, 0],
-      [28, -0.1],
+      [22.5, 0.32],
+      [24.5, 0.2],
     ],
     [],
   )
@@ -287,8 +287,8 @@ export default function Parbaz() {
         <Cloud position={[27, 4.6, -6]} scale={1.1} />
         <Coin x={9.5} y={2.4} />
         <Coin x={14} y={4.0} />
-        <Coin x={21} y={1.2} />
-        <Coin x={24} y={1.0} />
+        <Coin x={20.4} y={1.3} />
+        <Coin x={21.8} y={1.2} />
       </group>
     </group>
   )
