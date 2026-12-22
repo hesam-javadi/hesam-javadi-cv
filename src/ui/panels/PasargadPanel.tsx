@@ -12,7 +12,8 @@ const monthISO = (label: string) => {
 export default function PasargadPanel() {
   const job = experienceById('pasargad')
   const items = job.highlights
-  const at = (i: number) => (items.length > 1 ? 0.12 + (i * 0.28) / (items.length - 1) : 0.12)
+  // All lines print as he arrives: there is only just time to read them on the way.
+  const at = (i: number) => 0.03 + i * 0.03
 
   return (
     <article className={s.root} aria-labelledby="pasargad-title">
@@ -72,7 +73,8 @@ export default function PasargadPanel() {
 
             <div className={s.barcode} aria-hidden="true" />
 
-            <span className={s.stamp} aria-hidden="true">
+            {/* Lands when Shaparak approves the registration in the world outside. */}
+            <span className={s.stamp} style={{ '--at': 0.565 } as CSSProperties} aria-hidden="true">
               APPROVED
             </span>
           </div>

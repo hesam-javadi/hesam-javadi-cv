@@ -27,7 +27,9 @@ export function travellerPosition(out: Vector3, time: number) {
   const dock = eased(20.6, 21.8)
   const [wx, wy, wz] = TRAVELLER_SPOT
   const [cx, cy, cz] = COUNTER_SPOT
-  const floatY = hesamY() + 1.5 + sway(time, 0.04)
+  // Lower over the keypad, so it leaves the jigsaw pieces in view.
+  const height = lerp(1.5, 0.78, eased(5.3, 6.5) * (1 - eased(10.8, 11.8)))
+  const floatY = hesamY() + height + sway(time, 0.04)
   return out.set(
     lerp(lerp(wx, hesamX() - 1, lift), cx, dock),
     lerp(lerp(wy, floatY, lift), cy, dock),

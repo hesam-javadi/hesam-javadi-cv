@@ -10,6 +10,8 @@ export const LABELS = {
     { title: 'Address', system: 'Postal code' },
   ],
   network: 'Shaparak',
+  /** What Shaparak is, for visitors who don't know the name. */
+  networkKind: 'Card network',
   pending: 'Pending',
   approved: 'Approved',
   openingSoon: 'Opening soon',

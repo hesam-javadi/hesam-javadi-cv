@@ -1,7 +1,7 @@
 // The one terminal the visitor follows: off the wall, through every check, onto the shop's
 // counter, where it takes its first payment. Its four lights are the four steps it has passed.
 
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { Color, MathUtils, type Group } from 'three'
 import { Label } from '../kit'
 import { useZoneFrame } from '../slot'
@@ -11,7 +11,7 @@ import { Cells, type Cell } from './Cells'
 import { LABELS } from './labels'
 import { STEPS, travellerPosition } from './layout'
 import { CREAM, DONE, NAVY, PAPER, WAITING } from './palette'
-import { paymentNow } from './payment'
+import { hasPaid, paymentNow } from './payment'
 import { eased, hesamX, walked } from './progress'
 import { useShop } from './shops'
 import { SCREEN_AT } from './terminals'
@@ -26,7 +26,11 @@ const receipt = () => [
   box([0.28, 0.72, 0.02], PAPER, { at: [0, 0.36, 0], radius: 0.004 }),
   ...[0.6, 0.52, 0.44, 0.28].map((y, i) => chip([i === 3 ? 0.2 : 0.16 - i * 0.02, 0.025, 0.004], NAVY, { at: [0, y, 0.012] })),
 ]
-const tag = () => [box([0.72, 0.24, 0.03], CREAM, { radius: 0.014 }), chip([0.02, 0.12, 0.02], NAVY, { at: [0, 0.17, 0] })]
+/** Edged in the shop's own colour, which its awning has too. */
+const tag = (color: string) => () => [
+  box([0.76, 0.28, 0.03], color, { radius: 0.014 }),
+  chip([0.68, 0.2, 0.01], CREAM, { at: [0, 0, 0.016] }),
+]
 
 const cells: Cell[] = [
   { at: [0, SCREEN_AT.y, 0.07], size: [0.35, 0.21, 0.03] },
@@ -52,19 +56,23 @@ export default function Traveller() {
   const name = useRef<Group>(null)
   const approved = useRef<Group>(null)
   const shop = useShop()
+  const makeTag = useMemo(() => tag(shop.awning), [shop])
   useZoneFrame(({ clock }) => {
     if (!root.current || !paper.current || !name.current || !approved.current) return
     travellerPosition(root.current.position, clock.elapsedTime)
     root.current.scale.setScalar(lerp(1, 1.25, eased(3.4, 4.6)))
     const payment = paymentNow()
-    const printed = payment ? payment.printed : eased(22.9, 23.3)
+    const printed = payment ? payment.printed : hasPaid() ? 1 : eased(22.9, 23.3)
     paper.current.visible = printed > 0
     paper.current.scale.y = Math.max(0.01, printed)
-    approved.current.visible = payment ? payment.approved : hesamX() >= 22.9
-    // The shop's name hangs from it until it stands in the shop.
-    const shown = walked(2, 2.3) * (1 - walked(20.4, 20.8))
+    approved.current.visible = payment ? payment.approved : hasPaid() || hesamX() >= 22.9
+    // The shop's name stands large on top while it can be changed, clear of Hesam's head, then
+    // hangs below, clear of the jigsaw pieces, until the terminal stands in the shop.
+    const shown = walked(0.2, 0.5) * (1 - walked(20.4, 20.8))
+    const below = eased(5, 5.8)
     name.current.visible = shown > 0
-    name.current.scale.setScalar(Math.max(0.01, shown))
+    name.current.scale.setScalar(Math.max(0.01, shown * lerp(1.35, 1, below)))
+    name.current.position.y = lerp(0.62, -0.5, below)
   })
   return (
     <group ref={root}>
@@ -80,8 +88,8 @@ export default function Traveller() {
         <Batch make={receipt} />
       </group>
       <group ref={name} position={[0, -0.5, 0.09]}>
-        <Batch make={tag} />
-        <Label ink position={[0, 0, 0.02]} fontSize={0.15}>
+        <Batch make={makeTag} />
+        <Label ink position={[0, 0, 0.026]} fontSize={0.15}>
           {shop.name}
         </Label>
       </group>
