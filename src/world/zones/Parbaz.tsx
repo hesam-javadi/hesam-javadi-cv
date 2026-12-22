@@ -10,6 +10,7 @@ import { driver } from '../character/driver'
 import { OUTLINE } from '../character/toon'
 import { world } from '../director'
 import { WingRig } from '../fx/Wing'
+import Backdrop from './Backdrop'
 import Terrain from './Terrain'
 import { Block, Cloud, Coin, Label, Part, clamp01 } from './kit'
 import { useZoneFrame } from './slot'
@@ -187,7 +188,8 @@ function Mountains() {
             <meshBasicMaterial color={p.c} />
           </mesh>
           <mesh position={[0, p.h * 0.83, 0.01]}>
-            <coneGeometry args={[p.r * 0.34, p.h * 0.34, 6]} />
+            {/* A touch wider than the peak, or the two surfaces flicker through each other. */}
+            <coneGeometry args={[p.r * 0.36, p.h * 0.34, 6]} />
             <meshBasicMaterial color="#f4f8fc" />
           </mesh>
         </group>
@@ -280,7 +282,9 @@ export default function Parbaz() {
         <ChecklistPost x={2.8} label="Test" />
         <ChecklistPost x={4.9} label="Deploy" />
         <LandingTarget />
-        <Mountains />
+        <Backdrop zone="parbaz" mist={[1.4, 4.4]}>
+          <Mountains />
+        </Backdrop>
         <DistantPilots />
         <Cloud position={[3, 5.5, -7]} scale={1.3} />
         <Cloud position={[17, 6.4, -8]} scale={1.6} />

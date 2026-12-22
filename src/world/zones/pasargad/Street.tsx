@@ -3,6 +3,7 @@
 
 import { Shape } from 'three'
 import { OUTLINE } from '../../character/toon'
+import Backdrop from '../Backdrop'
 import { Batch } from './Batch'
 import { ball, chip, cylinder, flat } from './pieces'
 import { GROUND, HOUSES, LEAF, MOUNTAIN, PAPER } from './palette'
@@ -60,13 +61,18 @@ const trees = () =>
 export default function Street() {
   return (
     <group>
-      <Batch make={mountains} outline={0} glow />
-      <Batch make={houses} outline={0} glow />
+      {/* All three can be seen from About and from Parbaz, so they come and go with his steps. */}
+      <Backdrop zone="pasargad" mist={[-2, 2.5]}>
+        <Batch make={mountains} outline={0} glow />
+      </Backdrop>
+      <Backdrop zone="pasargad" mist={[-2, -1]}>
+        <Batch make={houses} outline={0} glow />
+        <mesh position={[13, -0.04, -5.4]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[44, 8.6]} />
+          <meshBasicMaterial color={GROUND} />
+        </mesh>
+      </Backdrop>
       <Batch make={trees} outline={OUTLINE.prop} />
-      <mesh position={[13, -0.04, -5.4]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[44, 8.6]} />
-        <meshBasicMaterial color={GROUND} />
-      </mesh>
     </group>
   )
 }

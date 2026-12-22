@@ -369,15 +369,23 @@ export function zoneSegment(id: ZoneId) {
 /** Local progress through the last area where the finish flag stands. */
 export const FINISH = 0.82
 
+/** Areas where the usual landing spot is taken: a coin beside him, or the middle of a hop. */
+const LANDING: Partial<Record<ZoneId, number>> = {
+  about: 0.1,
+  kasbotech: 0.1,
+  skills: 0.1,
+  education: 0.1,
+  // The last stop is about arriving: he lands by the finish flag.
+  contact: FINISH + 0.03,
+}
+
 /**
  * Where the opening and the section links land: a little way into each zone.
  */
 export const checkpoints = zoneOrder.map((id) => {
   const seg = zoneSegment(id)
   if (id === 'hero') return 0
-  // The last stop is about arriving: he lands by the finish flag.
-  const local = id === 'contact' ? FINISH + 0.03 : 0.16
-  return seg.start + local * (seg.end - seg.start)
+  return seg.start + (LANDING[id] ?? 0.16) * (seg.end - seg.start)
 })
 
 /** The zone the reader is "in" for HUD purposes; a transition counts as its destination once past halfway. */

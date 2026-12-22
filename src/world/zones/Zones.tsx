@@ -1,10 +1,11 @@
-import { memo, startTransition, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { Suspense, memo, startTransition, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type { Group, Object3D } from 'three'
 import { setAllBuilt } from '../coins'
 import { SlotContext, type SlotState } from './slot'
+import { near } from './presence'
 import { conductor, onFrame } from '../conductor/conductor'
-import { activeZoneAt, resolve, transitions, zoneOrder, type TransitionId, type ZoneId } from '../conductor/timeline'
+import { activeZoneAt, transitions, zoneOrder, type TransitionId, type ZoneId } from '../conductor/timeline'
 import About from './About'
 import Pasargad from './Pasargad'
 import Parbaz from './Parbaz'
@@ -40,20 +41,6 @@ const transitionProps: Partial<Record<TransitionId, () => ReactNode>> = {
   craneHatch: () => <CraneHatchProps />,
   monitorPrint: () => <MonitorPrintProps />,
   paperPlane: () => <PaperPlaneProps />,
-}
-
-/**
- * Which zones are close enough to show: the current one, plus a neighbour when the reader is
- * near that edge, and both ends of a transition while it plays.
- */
-function near(u: number): string[] {
-  const { segment, local } = resolve(u)
-  if (segment.kind === 'transition') return [segment.transition.from, segment.transition.to]
-  const i = zoneOrder.indexOf(segment.zone.id)
-  const set: string[] = [segment.zone.id]
-  if (local < 0.3 && i > 0) set.unshift(zoneOrder[i - 1])
-  if (local > 0.7 && i < zoneOrder.length - 1) set.push(zoneOrder[i + 1])
-  return set
 }
 
 /** Returned as a string key so React re-renders only when the set changes. */
@@ -104,9 +91,12 @@ function setActive(s: SlotEntry, on: boolean) {
  */
 const Slot = memo(function Slot({ id, render }: { id: string; render: () => ReactNode }) {
   return (
-    <SlotContext.Provider value={slotState(id)}>
-      <group ref={slotBinder(id)}>{render()}</group>
-    </SlotContext.Provider>
+    // Its own boundary: an area still waiting for a font must not take the whole world away with it.
+    <Suspense fallback={null}>
+      <SlotContext.Provider value={slotState(id)}>
+        <group ref={slotBinder(id)}>{render()}</group>
+      </SlotContext.Provider>
+    </Suspense>
   )
 })
 
