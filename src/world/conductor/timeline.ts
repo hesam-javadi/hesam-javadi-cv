@@ -135,7 +135,9 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     origin: [24, 0],
     path: [
       { x: 0, y: 0 },
-      { x: 5.2, y: 0 },
+      { x: 2, y: 0 },
+      // Slower while the shop can be changed.
+      { x: 5.2, y: 0, pace: 2.1 },
       // Onto the three keys, one per merchant check.
       { x: 6.6, y: 0.99, jump: 0.6 },
       { x: 10.6, y: 0.99 },
@@ -147,9 +149,9 @@ export const zones: Record<ZoneId, ZoneSpec> = {
       // Onto the shop's raised pavement.
       { x: 17.7, y: 0.5, jump: 0.55 },
       { x: 22.2, y: 0.5 },
-      // And past the counter, so the first payment can be seen and the Pay button caught.
-      { x: 23.4, y: 0.5, pace: 1.2 },
-      { x: 23.9, y: 0.5 },
+      // And past the counter, so the first payment can be seen, then the Pay button caught.
+      { x: 22.55, y: 0.5, pace: 1.2 },
+      { x: 23.9, y: 0.5, pace: 0.9 },
       { x: 25.1, y: 0, jump: 0.35 },
       { x: 26, y: 0 },
     ],
