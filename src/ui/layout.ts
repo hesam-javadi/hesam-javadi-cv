@@ -1,6 +1,6 @@
 /**
  * Phones held sideways: too short for a panel above him or below him, so panels take a column
- * on the right, he walks on the left, and the walk buttons sit in the bottom corners.
+ * on the left, he walks on the right, and the walk buttons sit in the bottom corners.
  */
 export const SIDEWAYS = '(max-height: 480px) and (orientation: landscape)'
 

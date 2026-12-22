@@ -5,9 +5,9 @@
   --grid: #e2e7ee;
   --body: #f4f6f9;
 
-  justify-self: end;
+  justify-self: start;
   align-self: start;
-  width: min(100%, 500px);
+  width: min(var(--card), 100%);
   /* He is framed on the other side of the screen, so the panel may use the full height. */
   max-height: 100%;
   display: flex;
@@ -19,7 +19,7 @@
   box-shadow: 6px 6px 0 var(--ink);
   color: var(--ink-soft);
   font-family: var(--font-body);
-  transform-origin: 100% 0;
+  transform-origin: 0 0;
   opacity: 1;
   transform: scale(1);
   visibility: visible;

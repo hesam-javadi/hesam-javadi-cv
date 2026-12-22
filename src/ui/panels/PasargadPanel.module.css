@@ -6,9 +6,9 @@
   --receipt: #fffdf7;
   --tooth: 7px;
 
-  justify-self: end;
+  justify-self: start;
   align-self: start;
-  width: min(420px, 100%);
+  width: min(var(--card), 100%);
   /* Stay in the open sky above the world on desktop. */
   /* He is framed on the other side of the screen, so the panel may use the full height. */
   max-height: 100%;

@@ -76,11 +76,11 @@
   }
 }
 
-/* Sideways: beside the back button, clear of the card. */
+/* Sideways: beside the forward button, clear of the card. */
 @media (max-height: 480px) and (orientation: landscape) {
   .button[data-touch='true'] {
-    left: 84px;
-    right: auto;
+    left: auto;
+    right: 84px;
     bottom: 18px;
     max-width: calc(46vw - 96px);
   }
