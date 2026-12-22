@@ -67,11 +67,11 @@ export function Customer() {
   const hand = useRef<Group>(null)
   useZoneFrame(() => {
     if (!hand.current) return
-    const raised = eased(21.7, 22)
+    const raised = eased(21.6, 21.95)
     const payment = paymentNow()
     // The walk-by payment taps once as he passes; the button's payment taps on its own clock.
     const x = hesamX()
-    const tap = payment ? payment.tap : Math.max(0, 1 - Math.abs(x - 22.15) / 0.15)
+    const tap = payment ? payment.tap : Math.max(0, 1 - Math.abs(x - 22.05) / 0.1)
     hand.current.rotation.x = -MathUtils.lerp(0.1, 1.75, raised) + tap * 0.3
   })
   return (

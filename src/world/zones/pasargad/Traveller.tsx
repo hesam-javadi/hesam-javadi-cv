@@ -57,10 +57,10 @@ export default function Traveller() {
     travellerPosition(root.current.position, clock.elapsedTime)
     root.current.scale.setScalar(lerp(1, 1.25, eased(3.4, 4.6)))
     const payment = paymentNow()
-    const printed = payment ? payment.printed : eased(22.3, 22.9)
+    const printed = payment ? payment.printed : eased(22.9, 23.3)
     paper.current.visible = printed > 0
     paper.current.scale.y = Math.max(0.01, printed)
-    approved.current.visible = payment ? payment.approved : printed >= 1
+    approved.current.visible = payment ? payment.approved : hesamX() >= 22.9
     // The shop's name hangs from it until it stands in the shop.
     const shown = walked(2, 2.3) * (1 - walked(20.4, 20.8))
     name.current.visible = shown > 0
