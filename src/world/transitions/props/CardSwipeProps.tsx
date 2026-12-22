@@ -62,7 +62,8 @@ function RideCard() {
     const slide = smooth(range(t, 0, 0.12))
     g.visible = t > 0 && t < 0.6
     if (!g.visible) return
-    g.scale.set(1, 1, 1)
+    // It starts in full view, so it grows in rather than popping up.
+    g.scale.setScalar(smooth(range(t, 0, 0.04)))
     if (t < 0.16) {
       g.position.set(lerp(CARD_SWIPE.cardStartX, driver.position.x, slide), 0.08, 0)
       g.rotation.set(0, 0, 0)
