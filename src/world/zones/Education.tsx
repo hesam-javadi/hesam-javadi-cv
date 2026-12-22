@@ -109,21 +109,22 @@ function RulerBridge({ x0, x1, y }: { x0: number; x1: number; y: number }) {
   )
 }
 
+/** The chalk lines keep clear of the middle of the board, where the university sign passes in front. */
 function Chalkboard() {
   return (
     <group position={[11.5, 2.4, -5]}>
       <Block size={[9, 3.6, 0.2]} radius={0.12} color="#8a6a4a" />
       <Block size={[8.5, 3.1, 0.06]} radius={0.06} color="#2f5d4c" position={[0, 0, 0.1]} outline={0} />
-      <Label position={[-2.4, 0.8, 0.15]} fontSize={0.42} color="#f3f6ef" outlineWidth={0}>
+      <Label position={[-2.4, 1.2, 0.15]} fontSize={0.42} color="#f3f6ef" outlineWidth={0}>
         a² + b² = c²
       </Label>
-      <Label position={[2.0, 0.9, 0.15]} fontSize={0.38} color="#f3f6ef" outlineWidth={0}>
+      <Label position={[2.0, 1.22, 0.15]} fontSize={0.38} color="#f3f6ef" outlineWidth={0}>
         O(n log n)
       </Label>
       <Label position={[-1.6, -0.6, 0.15]} fontSize={0.36} color="#ffe9a8" outlineWidth={0}>
         f(x) = 2x + 1
       </Label>
-      <Label position={[2.4, -0.5, 0.15]} fontSize={0.36} color="#f3f6ef" outlineWidth={0}>
+      <Label position={[2.4, -0.62, 0.15]} fontSize={0.36} color="#f3f6ef" outlineWidth={0}>
         if (ready) ship()
       </Label>
       <Block size={[1.2, 0.1, 0.25]} radius={0.03} color="#8a6a4a" position={[0, -1.68, 0.18]} />
@@ -143,7 +144,7 @@ function Pennant({ x, title, subtitle, color }: { x: number; title: string; subt
       <Part color="#8a6a4a" position={[0, 1.6, 0]} outline={OUTLINE.small}>
         <cylinderGeometry args={[0.05, 0.06, 3.2, 8]} />
       </Part>
-      <group ref={flag} position={[0.05, 2.75, 0]}>
+      <group ref={flag} position={[0.05, 2.68, 0]}>
         <Block size={[2.6, 0.82, 0.05]} radius={0.06} color={color} position={[1.3, 0, 0]} />
         <Label position={[1.3, 0.12, 0.05]} fontSize={0.22} maxWidth={2.4} textAlign="center">
           {title}
@@ -192,7 +193,7 @@ function FloatingSymbols() {
     () => [
       { t: '+', x: 1, y: 3.6, z: -3, c: BALLPOINT },
       { t: '=', x: 7, y: 4.4, z: -3.5, c: MARGIN },
-      { t: 'x²', x: 14, y: 4.0, z: -3, c: BALLPOINT },
+      { t: 'x²', x: 11.2, y: 4.05, z: -3, c: BALLPOINT },
       { t: '%', x: 18, y: 4.6, z: -3.5, c: '#1e8e5a' },
       { t: '{ }', x: 4, y: 5.2, z: -6, c: '#7c5cff' },
     ],
