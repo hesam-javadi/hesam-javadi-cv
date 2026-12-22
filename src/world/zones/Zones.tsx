@@ -1,6 +1,7 @@
 import { memo, startTransition, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type { Group, Object3D } from 'three'
+import { setAllBuilt } from '../coins'
 import { SlotContext, type SlotState } from './slot'
 import { conductor, onFrame } from '../conductor/conductor'
 import { activeZoneAt, resolve, transitions, zoneOrder, type TransitionId, type ZoneId } from '../conductor/timeline'
@@ -148,6 +149,7 @@ export default function Zones() {
 
   const pending = nextToBuild(built)
   useEffect(() => {
+    setAllBuilt(!pending)
     if (!pending) return
     let timer = 0
     const tryBuild = () => {

@@ -1,0 +1,37 @@
+.coins {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 3.4em;
+  margin: 0;
+  padding: 1px 10px 1px 5px;
+  border-radius: 999px;
+  background: var(--hud-paper);
+  color: var(--hud-ink);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.coin {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff3c4 0 35%, var(--sun) 38%);
+  animation: pickup 0.4s var(--ease-spring);
+}
+
+@keyframes pickup {
+  0% {
+    scale: 1;
+  }
+  35% {
+    scale: 1.45;
+    rotate: 25deg;
+  }
+  100% {
+    scale: 1;
+  }
+}

@@ -23,10 +23,12 @@ export type WorldEvent =
   | { type: 'scene-start'; scene: TransitionId; dir: 1 | -1 }
   /** A named moment inside a scene change (a choreography file's `cues`). */
   | { type: 'scene-cue'; scene: TransitionId; cue: string; dir: 1 | -1 }
-  /** A coin is picked up, at this world position. Forward crossings only. */
+  /** A coin is picked up, at this world position. Each coin counts once per trip. */
   | { type: 'coin'; x: number; y: number; z: number }
   /** A firework goes off at the last stop: a click, or (`auto`) one of its own. */
   | { type: 'firework'; auto: boolean }
+  /** He reaches the finish flag, once per trip. */
+  | { type: 'finish' }
   /** He reacts to a click on him (`id` is the reaction). Sent by the character. */
   | { type: 'reaction'; id: string }
   /** Something he can use has just come within reach. */

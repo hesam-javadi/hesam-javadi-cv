@@ -2,15 +2,13 @@ import type { OutfitId } from '../conductor/timeline'
 
 export type AccessoryId =
   | 'lanyard'
-  | 'overshirt'
   | 'helmet'
   | 'harness'
   | 'variometer'
   | 'gloves'
-  | 'traderJacket'
+  | 'badge'
   | 'tie'
   | 'headset'
-  | 'hivis'
   | 'cap'
   | 'scanner'
   | 'headphones'
@@ -21,19 +19,32 @@ export type AccessoryId =
 export interface Outfit {
   id: OutfitId
   label: string
-  top: { color: string; sleeve: 'short' | 'long'; cuff?: string }
-  bottom: { color: string; seam: string; cuff?: string }
-  shoes: { upper: string; panel: string; sole: string; collar: string; tab: string }
+  top: {
+    color: string
+    sleeve: 'short' | 'long'
+    fit?: 'loose'
+    cuff?: string
+    /** Knitted bands at the hem, cuffs and collar. */
+    rib?: boolean
+    /** What shows at the collar and inside the open layer. */
+    inner?: string
+    /** Height of the hem above the ground. */
+    hem?: number
+    /** A jacket, vest or overshirt worn open on top. `gap` is half the opening, in radians. */
+    layer?: { color: string; trim?: string; hem: number; gap: number; sleeves: boolean }
+  }
+  bottom: { color: string; seam: string; cloth: 'denim' | 'chino' | 'cargo' | 'dress' | 'jersey'; cuff?: string; width?: number; hem?: number }
+  shoes: { style: 'sneaker' | 'boot' | 'dress'; upper: string; panel: string; sole: string; collar: string; tab: string; lace: string }
   accessories: AccessoryId[]
 }
 
-/** The look from the reference: chalk-white tee, light denim, white high-tops. */
+/** The look from the reference: chalk-white tee, light denim, white trainers. */
 const classic: Outfit = {
   id: 'classic',
   label: 'White tee and light denim',
-  top: { color: '#ffffff', sleeve: 'short' },
-  bottom: { color: '#93b6e0', seam: '#6f93c4' },
-  shoes: { upper: '#ffffff', panel: '#e4e8ee', sole: '#f4f5f7', collar: '#ffffff', tab: '#1c1c1f' },
+  top: { color: '#d9dde5', inner: '#cfd4dd', sleeve: 'short' },
+  bottom: { color: '#7fa3d0', seam: '#54779f', cloth: 'denim' },
+  shoes: { style: 'sneaker', upper: '#dfe3e9', panel: '#b9c3d0', sole: '#f4f5f7', collar: '#c9d0da', tab: '#2a2d33', lace: '#ffffff' },
   accessories: [],
 }
 
@@ -42,49 +53,49 @@ export const outfits: Record<OutfitId, Outfit> = {
   fintech: {
     id: 'fintech',
     label: 'Navy overshirt with on-site lanyard',
-    top: { color: '#1f3b5c', sleeve: 'long', cuff: '#2b4d74' },
-    bottom: { color: '#c9b892', seam: '#a8976f' },
-    shoes: { upper: '#ffffff', panel: '#dfe9e6', sole: '#f4f5f7', collar: '#ffffff', tab: '#15324f' },
-    accessories: ['overshirt', 'lanyard'],
+    top: { color: '#d9dde5', inner: '#cfd4dd', sleeve: 'long', cuff: '#2b4d74', layer: { color: '#25456b', hem: 0.86, gap: 0.42, sleeves: true } },
+    bottom: { color: '#bda981', seam: '#8f7c57', cloth: 'chino' },
+    shoes: { style: 'sneaker', upper: '#dfe3e9', panel: '#a9c4bc', sole: '#f4f5f7', collar: '#c9d0da', tab: '#15324f', lace: '#ffffff' },
+    accessories: ['lanyard'],
   },
   paraglider: {
     id: 'paraglider',
     label: 'Paraglider pilot',
-    top: { color: '#ff7a59', sleeve: 'long', cuff: '#1f2a36' },
-    bottom: { color: '#2b3846', seam: '#1c2631' },
-    shoes: { upper: '#6b4a32', panel: '#55392a', sole: '#1f1f22', collar: '#6b4a32', tab: '#ff7a59' },
+    top: { color: '#f0694a', inner: '#1f2a36', sleeve: 'long', cuff: '#1f2a36', fit: 'loose', hem: 0.87 },
+    bottom: { color: '#334355', seam: '#1c2631', cloth: 'cargo', width: 1.06 },
+    shoes: { style: 'boot', upper: '#7a5539', panel: '#55392a', sole: '#1f1f22', collar: '#5f412c', tab: '#ff7a59', lace: '#ffb48f' },
     accessories: ['helmet', 'harness', 'variometer', 'gloves'],
   },
   trader: {
     id: 'trader',
     label: 'Trading-floor jacket',
-    top: { color: '#d8e8fb', sleeve: 'long', cuff: '#ffffff' },
-    bottom: { color: '#2f3640', seam: '#232830' },
-    shoes: { upper: '#2a1d16', panel: '#3a2a20', sole: '#141414', collar: '#2a1d16', tab: '#2a1d16' },
-    accessories: ['traderJacket', 'tie', 'headset'],
+    top: { color: '#cfdff2', inner: '#e4eefa', sleeve: 'long', cuff: '#e8f0fa', layer: { color: '#1cab69', trim: '#f2f5f3', hem: 0.84, gap: 0.4, sleeves: true } },
+    bottom: { color: '#363e4a', seam: '#232830', cloth: 'dress' },
+    shoes: { style: 'dress', upper: '#3a271c', panel: '#2c1d15', sole: '#141414', collar: '#2a1d16', tab: '#2a1d16', lace: '#1b120d' },
+    accessories: ['tie', 'headset', 'badge'],
   },
   warehouse: {
     id: 'warehouse',
     label: 'Hi-vis vest and backwards cap',
-    top: { color: '#8e9aa6', sleeve: 'short' },
-    bottom: { color: '#6d7353', seam: '#575c41' },
-    shoes: { upper: '#8a5a2f', panel: '#6f4724', sole: '#2b2b2b', collar: '#8a5a2f', tab: '#ff8a1f' },
-    accessories: ['hivis', 'cap', 'scanner'],
+    top: { color: '#7f8b98', inner: '#6f7b88', sleeve: 'short', layer: { color: '#ff8420', hem: 0.9, gap: 0.24, sleeves: false } },
+    bottom: { color: '#6d7353', seam: '#484d35', cloth: 'cargo', width: 1.05 },
+    shoes: { style: 'boot', upper: '#96683a', panel: '#6f4724', sole: '#2b2b2b', collar: '#5d3d20', tab: '#ff8a1f', lace: '#e8c48f' },
+    accessories: ['cap', 'scanner'],
   },
   hoodie: {
     id: 'hoodie',
     label: 'Night-shift hoodie and headphones',
-    top: { color: '#2c3242', sleeve: 'long', cuff: '#232838' },
-    bottom: { color: '#3a3f4d', seam: '#2b2f3a', cuff: '#2b2f3a' },
-    shoes: { upper: '#f2f3f5', panel: '#c9ced8', sole: '#e9ebef', collar: '#f2f3f5', tab: '#38d6e0' },
+    top: { color: '#3b4359', inner: '#2c3345', sleeve: 'long', cuff: '#2c3345', rib: true, fit: 'loose', hem: 0.87 },
+    bottom: { color: '#4a5162', seam: '#2b2f3a', cloth: 'jersey', cuff: '#363c4b', width: 1.03, hem: 0.085 },
+    shoes: { style: 'sneaker', upper: '#e8eaee', panel: '#b9c0cd', sole: '#e9ebef', collar: '#d3d8e0', tab: '#38d6e0', lace: '#ffffff' },
     accessories: ['hood', 'headphones'],
   },
   student: {
     id: 'student',
     label: 'Crewneck, backpack and a pencil',
-    top: { color: '#24407a', sleeve: 'long', cuff: '#ffd34d' },
-    bottom: { color: '#93b6e0', seam: '#6f93c4' },
-    shoes: { upper: '#ffffff', panel: '#ffd34d', sole: '#f4f5f7', collar: '#ffffff', tab: '#24407a' },
+    top: { color: '#2b4b8c', inner: '#ffd34d', sleeve: 'long', cuff: '#ffd34d', rib: true, fit: 'loose', hem: 0.88 },
+    bottom: { color: '#7fa3d0', seam: '#54779f', cloth: 'denim' },
+    shoes: { style: 'sneaker', upper: '#dfe3e9', panel: '#ffd34d', sole: '#f4f5f7', collar: '#c9d0da', tab: '#24407a', lace: '#ffffff' },
     accessories: ['backpack', 'pencil'],
   },
 }

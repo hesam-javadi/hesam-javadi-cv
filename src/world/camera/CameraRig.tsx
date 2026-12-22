@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { MathUtils, Vector3, type PerspectiveCamera } from 'three'
-import { cameraTarget, copyFraming, makeFraming } from '../framing'
+import { driver } from '../character/driver'
+import { CHARACTER_HEIGHT, GAME_SCALE, cameraTarget, copyFraming, makeFraming } from '../framing'
+import { world } from '../state'
 import { conductor, onWorldEvent } from '../conductor/conductor'
 
 const center = new Vector3()
@@ -13,11 +15,14 @@ const center = new Vector3()
 export default function CameraRig() {
   const current = useRef(makeFraming())
   const initialized = useRef(false)
+  const dip = useRef(0)
   // A teleport is a cut, not a pan: re-frame instantly at the destination.
   useEffect(
     () =>
       onWorldEvent((e) => {
         if (e.type === 'teleported') initialized.current = false
+        // A landing presses the view down a touch, more from higher up.
+        if (e.type === 'land') dip.current = -Math.min(0.09, 0.03 + e.height * 0.03)
       }),
     [],
   )
@@ -40,12 +45,27 @@ export default function CameraRig() {
       c.tilt = MathUtils.damp(c.tilt, t.tilt, 5, dt)
     }
 
+    // The follow is soft, and a long drop or a fast flight could outrun it. In scene changes he
+    // is never let further out than these margins; only the title's fall (which frames itself)
+    // and the dive into the monitor (he vanishes and is printed elsewhere) are left alone.
+    const scene = world.transitionId
+    if (scene && scene !== 'stretchFall' && scene !== 'monitorPrint') {
+      const reachY = (c.view / 2) * 0.5
+      const reachX = (c.view / 2) * (state.size.width / Math.max(1, state.size.height)) * 0.5
+      const offY = driver.position.y + CHARACTER_HEIGHT * GAME_SCALE * 0.5 - (c.focus.y - (c.ndcY * c.view) / 2)
+      const offX = driver.position.x - (c.focus.x - (c.ndcX * c.view * state.size.width) / Math.max(1, state.size.height) / 2)
+      c.focus.y += offY - MathUtils.clamp(offY, -reachY, reachY)
+      c.focus.x += offX - MathUtils.clamp(offX, -reachX, reachX)
+    }
+
+    dip.current = conductor.reducedMotion ? 0 : MathUtils.damp(dip.current, 0, 9, dt)
+
     const camera = state.camera as PerspectiveCamera
     const aspect = state.size.width / Math.max(1, state.size.height)
     const half = c.view / 2
     const fovRad = MathUtils.degToRad(c.fov)
     const dist = half / Math.tan(fovRad / 2)
-    center.set(c.focus.x - c.ndcX * half * aspect, c.focus.y - c.ndcY * half, c.focus.z)
+    center.set(c.focus.x - c.ndcX * half * aspect, c.focus.y - c.ndcY * half + dip.current, c.focus.z)
     camera.fov = c.fov
     camera.position.set(center.x, center.y + Math.sin(c.tilt) * dist, center.z + Math.cos(c.tilt) * dist)
     camera.lookAt(center)

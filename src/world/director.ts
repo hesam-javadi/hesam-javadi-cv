@@ -4,9 +4,9 @@
 
 import { Color, Vector3 } from 'three'
 import { conductor } from './conductor/conductor'
-import { DOCKED } from '../ui/layout'
+import { panelScale, DOCKED, SIDEWAYS } from '../ui/layout'
 import { announce } from './announcer'
-import { resolve, samplePath, zones, type ZoneSpec } from './conductor/timeline'
+import { FINISH, resolve, samplePath, zones, type ZoneSpec } from './conductor/timeline'
 import { driver } from './character/driver'
 import { CHARACTER_HEIGHT, GAME_SCALE, HERO_SCALE, cameraTarget, fx, heroAnchor, makeFraming, type Framing } from './framing'
 import { choreographies } from './transitions'
@@ -39,8 +39,25 @@ const ctx: TransitionContext = {
 }
 
 const docked = window.matchMedia(DOCKED)
+const sideways = window.matchMedia(SIDEWAYS)
+/** The panel is along the bottom and he is framed above it. */
 function isPortrait() {
-  return docked.matches
+  return docked.matches && !sideways.matches
+}
+
+/** Room a side panel takes, gutter included, and half of his own width with some air (CSS px). */
+const PANEL_ROOM = 530
+const HIS_ROOM = 80
+
+/** Where he stands across the screen: the zone's own choice, moved clear of the panel when the window is narrow. */
+function clearOfPanel(zone: ZoneSpec) {
+  const vw = window.innerWidth
+  const { ndcX } = zone.camera
+  if (sideways.matches) return -0.54
+  // About has two things beside him, the card and his speech bubble.
+  if (zone.id === 'about') return vw < 1100 ? 0.55 : ndcX
+  const free = 1 - (2 * (PANEL_ROOM * panelScale() + HIS_ROOM)) / vw
+  return ndcX < 0 ? Math.max(Math.min(ndcX, free), -0.6) : Math.min(Math.max(ndcX, -free), 0.6)
 }
 
 export function heroFraming(out: Framing) {
@@ -49,7 +66,7 @@ export function heroFraming(out: Framing) {
   const vh = window.innerHeight
   out.focus.set(zone.origin[0], zone.origin[1], 0)
   // Phones and portrait tablets use the stacked name, so he takes a share of the height instead.
-  const desiredPx = vw < 760 || isPortrait() ? vh * 0.3 : Math.min(vh * 0.43, vw * 0.36)
+  const desiredPx = isPortrait() ? vh * 0.3 : Math.min(vh * 0.43, vw * 0.36)
   out.view = (CHARACTER_HEIGHT * HERO_SCALE * vh) / desiredPx
   if (heroAnchor.ready) {
     out.ndcX = (heroAnchor.x / vw) * 2 - 1
@@ -69,7 +86,7 @@ export function zoneFraming(zone: ZoneSpec, x: number, groundY: number, dir: 1 |
   const portrait = isPortrait()
   out.focus.set(x + c.lookAhead * dir, groundY + CHARACTER_HEIGHT * GAME_SCALE * 0.5, 0)
   out.view = portrait ? c.view * (c.portrait?.zoom ?? 1.35) : c.view
-  out.ndcX = portrait ? 0 : c.ndcX
+  out.ndcX = portrait ? 0 : clearOfPanel(zone)
   // Portrait: the panel docks over the bottom half, so he stands just above it with headroom
   // for his jump arcs below the HUD.
   out.ndcY = portrait ? (c.portrait?.ndcY ?? 0.28) : c.ndcY
@@ -169,9 +186,9 @@ export function direct(dt: number) {
     const walkingYaw = world.dir * (Math.PI / 2 - 0.42)
     const restingYaw = 0
     driver.yaw = stillFor > 0.35 && sample.arc < 0 ? restingYaw : walkingYaw
-    if (zone.restPose && local > 0.85 && stillFor > 0.6) {
+    if (zone.restPose && local > FINISH && stillFor > 0.4) {
       driver.special = zone.restPose
-      driver.specialWeight = Math.min(1, (stillFor - 0.6) * 2)
+      driver.specialWeight = Math.min(1, (stillFor - 0.4) * 3)
       driver.yaw = 0
       driver.expression = 'happy'
     }

@@ -66,7 +66,7 @@ export default function ActionButton() {
         <span>{label}</span>
       </button>
       <p className="visually-hidden" aria-live="polite">
-        {action ? `${action.label}: press Space` : ''}
+        {action ? (touch ? `${action.label}: button available` : `${action.label}: press Space`) : ''}
       </p>
     </div>
   )

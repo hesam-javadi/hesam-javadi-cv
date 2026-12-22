@@ -6,7 +6,7 @@
 
 import { Color, MeshToonMaterial, Vector4 } from 'three'
 import { BEARD, BEARD_SOFT, BROW, SKIN } from './outfits'
-import { toonRamp } from './toon'
+import { softEdges, softRamp } from './toon'
 import { BROW_X, BROW_Y_REL, EYE_X, EYE_Y_REL } from './face'
 
 const GLSL = /* glsl */ `
@@ -167,12 +167,13 @@ export function createFaceMaterial(lip: string) {
     uBrowL: { value: state.browL },
     uBrowR: { value: state.browR },
   }
-  const material = new MeshToonMaterial({ color: SKIN, gradientMap: toonRamp })
+  const material = new MeshToonMaterial({ color: SKIN, gradientMap: softRamp })
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float side;\nvarying vec3 vHead;\nvarying float vSide;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHead = position;\nvSide = side;')
+    softEdges(shader)
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${GLSL}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\npaintFace(diffuseColor.rgb);')

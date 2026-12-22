@@ -11,6 +11,7 @@ const OFFSET = 14 // tail tip sits this far above-right (or above-left) of the h
 const TAIL = 18 // tail height below the bubble box
 const TAIL_INSET = 40 // horizontal distance from the bubble edge to the tail tip
 const CARD_GAP = 12 // breathing room kept between the bubble and the player card
+const FACE = 40 // half the width of his face on screen
 const HEAD_CLEAR = 56 // when there is no room above his head, the bubble moves this far aside
 
 type Side = 'left' | 'right'
@@ -94,7 +95,10 @@ export default function AboutPanel() {
       const overlap = (left: number) => {
         const ox = Math.min(left + size.w, card.x + card.w + CARD_GAP) - Math.max(left, card.x - CARD_GAP)
         const oy = Math.min(top + size.h, card.y + card.h + CARD_GAP) - Math.max(top, card.y - CARD_GAP)
-        return Math.max(0, ox) * Math.max(0, oy)
+        // His face counts more: the words can wait behind the card, he cannot.
+        const fx = Math.min(left + size.w, x + FACE) - Math.max(left, x - FACE)
+        const fy = Math.min(top + size.h, y + FACE * 2) - Math.max(top, y)
+        return Math.max(0, ox) * Math.max(0, oy) + Math.max(0, fx) * Math.max(0, fy) * 4
       }
 
       const preferred: Side = x > vw * 0.55 ? 'left' : 'right'

@@ -6,13 +6,14 @@ import { currentAction } from '../world/actions'
 import ArrowIcon from './ArrowIcon'
 import s from './TouchControls.module.css'
 
-/** No walking tips on the last stop: there is nowhere left to walk. */
-const LAST_STOP = zoneSegment('contact').start
+/** No walking tips by the flag at the last stop: there is nowhere left to walk. */
+const finale = zoneSegment('contact')
+const LAST_STOP = finale.start + (finale.end - finale.start) * 0.6
 
 /** Seconds of walking before the "hold to walk" tip is considered learned. */
 const LEARNED_AFTER = 1.2
 /** Seconds standing still before the tip comes back. */
-const RETURN_AFTER = 12
+const RETURN_AFTER = 6
 
 function WalkButton({ dir, label }: { dir: 1 | -1; label: string }) {
   const down = (el: HTMLElement) => {
@@ -118,7 +119,7 @@ export default function TouchControls() {
       <WalkButton dir={-1} label="Walk back (hold)" />
       <WalkButton dir={1} label="Walk forward (hold)" />
       <span className={s.tip} aria-hidden="true">
-        Hold to walk
+        Hold to walk, let go to read
       </span>
     </div>
   )
