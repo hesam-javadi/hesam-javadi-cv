@@ -102,6 +102,11 @@ const board = () => [
   box([2.6, 1, 0.12], SCREEN, { radius: 0.05 }),
   chip([1.86, 0.05, 0.02], STOP, { at: [0, 0.14, 0.07] }),
 ]
+/** Whose payment it is. The shop's own sign leaves the screen, or goes behind the resume card, while he can still pay. */
+const plate = (color: string) => () => [
+  box([1.5, 0.46, 0.1], color, { radius: 0.05 }),
+  chip([1.36, 0.32, 0.02], CREAM, { at: [0, 0, 0.055] }),
+]
 const stops: Cell[] = LABELS.route.map((_, i) => ({ at: [stopX(i), 0.14, 0.09], size: [0.28, 0.28, 0.05] }))
 const off = new Color(STOP)
 const moving = new Color(WAITING)
@@ -114,9 +119,17 @@ function light(index: number, out: Color) {
 }
 
 function RouteBoard() {
+  const shop = useShop()
+  const makePlate = useMemo(() => plate(shop.awning), [shop])
   return (
     <group position={[24, 3, -2.8]}>
       <Batch make={board} />
+      <group position={[0, 0.71, 0]}>
+        <Batch make={makePlate} />
+        <Label ink position={[0, 0, 0.08]} fontSize={0.27}>
+          {shop.name}
+        </Label>
+      </group>
       <Cells cells={stops} paint={light} />
       {LABELS.route.map((name, i) => (
         <Label key={name} position={[stopX(i), -0.22, 0.09]} fontSize={0.135} color={PAPER} outlineWidth={0}>
