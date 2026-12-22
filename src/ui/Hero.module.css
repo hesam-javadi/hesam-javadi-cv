@@ -416,6 +416,31 @@
 }
 
 /* Phones held sideways: everything a size down, so the name keeps its place on screen. */
+/* Short phones: the walking tip would run across his head. It shows again beside the walk
+   button once he lands, so here it goes when there is no room: always on the shortest
+   screens, and next to "Continue" on the rest. */
+@media (max-width: 760px) and (min-height: 481px) and (max-height: 740px) and (orientation: portrait) {
+  .resume + .how {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) and (min-height: 481px) and (max-height: 620px) and (orientation: portrait) {
+  .how {
+    display: none;
+  }
+  .headline {
+    font-size: 1.1rem;
+  }
+  .startButton {
+    padding-block: 11px;
+    font-size: 1.15rem;
+  }
+  .start {
+    gap: 10px;
+  }
+}
+
 @media (max-height: 480px) and (orientation: landscape) {
   .sticky {
     padding-top: 66px;
