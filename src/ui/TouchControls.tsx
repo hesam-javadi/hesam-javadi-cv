@@ -2,6 +2,7 @@ import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { conductor, onFrame, pressButton } from '../world/conductor/conductor'
 import { useStarted, useTouchMode } from '../world/conductor/hooks'
 import { resolve, zoneSegment } from '../world/conductor/timeline'
+import { currentAction } from '../world/actions'
 import ArrowIcon from './ArrowIcon'
 import s from './TouchControls.module.css'
 
@@ -103,7 +104,7 @@ export default function TouchControls() {
         locked = lock
         el.dataset.locked = String(lock)
       }
-      const want = settled && !moving && (!learned || idle > RETURN_AFTER)
+      const want = settled && !moving && !currentAction() && (!learned || idle > RETURN_AFTER)
       if (want !== tip) {
         tip = want
         el.dataset.tip = String(want)

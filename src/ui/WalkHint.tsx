@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import { conductor, onFrame } from '../world/conductor/conductor'
 import { resolve, zoneSegment } from '../world/conductor/timeline'
 import { screenFeet, screenHead } from '../world/shared'
+import { currentAction } from '../world/actions'
+import { DOCKED } from './layout'
 import ArrowIcon from './ArrowIcon'
 import s from './WalkHint.module.css'
 
@@ -32,7 +34,7 @@ export default function WalkHint() {
     let last = performance.now()
     let lastInput = ''
     // Portrait docks the panel right under his feet, so there the hint floats above his head.
-    const portrait = window.matchMedia('(max-width: 760px), (max-aspect-ratio: 9/10)')
+    const portrait = window.matchMedia(DOCKED)
     const size = { w: el.offsetWidth, h: el.offsetHeight }
     const ro = new ResizeObserver(() => {
       size.w = el.offsetWidth
@@ -64,6 +66,7 @@ export default function WalkHint() {
         conductor.started &&
         !conductor.touch &&
         !conductor.traveling &&
+        !currentAction() &&
         conductor.snap.phase === 'none' &&
         inZone &&
         screenFeet.visible &&

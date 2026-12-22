@@ -1,11 +1,18 @@
-import { useState } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { resume } from '../data/resume'
 import { checkpoints, zoneOrder, zones } from '../world/conductor/timeline'
 import { teleportTo } from '../world/conductor/conductor'
 import { useActiveZone } from '../world/conductor/hooks'
+import SoundToggle from './SoundToggle'
 import s from './Hud.module.css'
 
 const mapZones = zoneOrder.filter((id) => id !== 'hero')
+
+/** After a mouse click, let go of the focus, so Space belongs to him again and not to this button. */
+function jump(e: MouseEvent<HTMLButtonElement>, u: number) {
+  teleportTo(u)
+  if (e.detail > 0) e.currentTarget.blur()
+}
 
 export default function Hud({ onOpenPlain, hidden }: { onOpenPlain: () => void; hidden?: boolean }) {
   const active = useActiveZone()
@@ -29,7 +36,7 @@ export default function Hud({ onOpenPlain, hidden }: { onOpenPlain: () => void; 
 
   return (
     <header className={s.hud} data-zone={active}>
-      <button type="button" className={s.mark} onClick={() => teleportTo(0)} aria-label="Back to the start">
+      <button type="button" className={s.mark} onClick={(e) => jump(e, 0)} aria-label="Back to the start">
         HJ
       </button>
 
@@ -62,7 +69,7 @@ export default function Hud({ onOpenPlain, hidden }: { onOpenPlain: () => void; 
                   type="button"
                   data-state={state}
                   aria-current={state === 'current' ? 'step' : undefined}
-                  onClick={() => teleportTo(checkpoints[index])}
+                  onClick={(e) => jump(e, checkpoints[index])}
                 >
                   <span className={s.dot} aria-hidden="true" />
                   <span className={s.label}>{zones[id].hud}</span>
@@ -74,6 +81,7 @@ export default function Hud({ onOpenPlain, hidden }: { onOpenPlain: () => void; 
       </nav>
 
       <div className={s.actions}>
+        <SoundToggle />
         <button type="button" className={s.action} onClick={onOpenPlain} aria-label="Plain resume">
           <span className={s.long}>Plain resume</span>
           <span className={s.short}>Resume</span>
