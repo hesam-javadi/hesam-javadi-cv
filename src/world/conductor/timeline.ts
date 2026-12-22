@@ -42,9 +42,10 @@ export interface PathNode {
 export interface CameraFraming {
   /** World height visible at the character's depth. Character is ~2.1 units tall. */
   view: number
-  /** Where the focus point sits on screen, in NDC (-1..1). */
-  ndcX: number
+  /** Height of the focus point on screen, in NDC (-1..1). */
   ndcY: number
+  /** Fixed place across the screen, in NDC. Without it he stands just clear of the card. */
+  ndcX?: number
   /** How far ahead (world units) the camera leads in the walking direction. */
   lookAhead: number
   fov: number
@@ -91,7 +92,7 @@ export interface TransitionSpec {
 /** Local x of the skills zone's "?" blocks. */
 export const SKILL_BLOCKS = [4, 8, 12, 16, 20]
 
-const gameCamera: CameraFraming = { view: 5.6, ndcX: 0.12, ndcY: -0.42, lookAhead: 0.5, fov: 30, tilt: 0.06 }
+const gameCamera: CameraFraming = { view: 5.6, ndcY: -0.42, lookAhead: 0.5, fov: 30, tilt: 0.06 }
 
 export const zones: Record<ZoneId, ZoneSpec> = {
   hero: {
@@ -103,7 +104,7 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     path: [{ x: 0, y: 0 }],
     length: 0.12,
     panel: [0, 1],
-    camera: { view: 3.6, ndcX: 0.42, ndcY: -0.05, lookAhead: 0, fov: 30, tilt: 0 },
+    camera: { view: 3.6, ndcY: -0.05, lookAhead: 0, fov: 30, tilt: 0 },
     sky: ['#f7f8fa', '#eef3fa'],
   },
   about: {
@@ -123,7 +124,7 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     ],
     length: 2.6,
     panel: [0.08, 0.92],
-    camera: { ...gameCamera, ndcX: 0.3 },
+    camera: gameCamera,
     sky: ['#f7f8fa', '#e4edf8'],
   },
   pasargad: {
@@ -158,7 +159,7 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     length: 3.4,
     panel: [0.06, 0.94],
     // Portrait: a little further back and lower, so the signs clear the top buttons.
-    camera: { ...gameCamera, ndcX: -0.2, portrait: { zoom: 1.6, ndcY: 0.2 } },
+    camera: { ...gameCamera, portrait: { zoom: 1.6, ndcY: 0.2 } },
     sky: ['#a9cdea', '#ffe6cc'],
   },
   parbaz: {
@@ -184,7 +185,7 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     wing: true,
     length: 2.94,
     panel: [0.06, 0.94],
-    camera: { ...gameCamera, ndcX: 0.45 },
+    camera: gameCamera,
     sky: ['#cfe7fb', '#f3f8fd'],
   },
   kasbotech: {
@@ -212,7 +213,7 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     ],
     length: 3.4,
     panel: [0.06, 0.94],
-    camera: { ...gameCamera, ndcX: -0.2 },
+    camera: gameCamera,
     sky: ['#eef1f5', '#e2e7ee'],
   },
   rahkar: {
@@ -236,7 +237,7 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     ],
     length: 3.2,
     panel: [0.06, 0.94],
-    camera: { ...gameCamera, ndcX: 0.45 },
+    camera: gameCamera,
     sky: ['#f6efe4', '#efe3d0'],
   },
   skills: {
@@ -258,7 +259,7 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     length: 3.4,
     panel: [0.04, 0.96],
     // Portrait: pull back and sit him low so the "?" blocks above clear the HUD.
-    camera: { ...gameCamera, ndcX: -0.2, portrait: { zoom: 1.7, ndcY: 0.22 } },
+    camera: { ...gameCamera, portrait: { zoom: 1.7, ndcY: 0.22 } },
     sky: ['#121826', '#1b2333'],
   },
   education: {
@@ -280,7 +281,7 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     ],
     length: 2.24,
     panel: [0.06, 0.94],
-    camera: { ...gameCamera, ndcX: -0.2 },
+    camera: gameCamera,
     sky: ['#fbfbf7', '#eef0f6'],
   },
   contact: {

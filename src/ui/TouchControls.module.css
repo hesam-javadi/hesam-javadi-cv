@@ -195,8 +195,8 @@
   /* Under his feet, where it covers nothing to read. */
   .tip,
   .controls[data-tip='true'] .tip {
-    left: 84px;
-    right: auto;
+    left: auto;
+    right: 84px;
     bottom: 24px;
   }
 

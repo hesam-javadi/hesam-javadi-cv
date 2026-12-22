@@ -101,15 +101,14 @@ export default function AboutPanel() {
         return Math.max(0, ox) * Math.max(0, oy) + Math.max(0, fx) * Math.max(0, fy) * 4
       }
 
-      const preferred: Side = x > vw * 0.55 ? 'left' : 'right'
-      const other: Side = preferred === 'left' ? 'right' : 'left'
-      let side = preferred
-      let left = leftFor(preferred)
+      // Behind him, like every card, so the way ahead stays open.
+      let side: Side = 'left'
+      let left = leftFor(side)
       const clash = overlap(left)
       if (clash > 0) {
-        const alt = leftFor(other)
+        const alt = leftFor('right')
         if (overlap(alt) < clash) {
-          side = other
+          side = 'right'
           left = alt
         }
       }

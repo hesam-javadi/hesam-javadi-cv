@@ -2,7 +2,7 @@
 // camera framing, every frame, as a pure function of the timeline plus a little memory
 // (walk distance and facing). Zones and props read `world` to sync their own animation.
 
-import { Color, Vector3 } from 'three'
+import { Color, MathUtils, Vector3 } from 'three'
 import { conductor } from './conductor/conductor'
 import { panelScale, DOCKED, SIDEWAYS } from '../ui/layout'
 import { announce } from './announcer'
@@ -45,19 +45,39 @@ function isPortrait() {
   return docked.matches && !sideways.matches
 }
 
-/** Room a side panel takes, gutter included, and half of his own width with some air (CSS px). */
-const PANEL_ROOM = 530
-const HIS_ROOM = 80
+/** Room a card takes on the left, gutter included (CSS px). */
+const CARD_ROOM = 490
+/** Room he needs behind him, as a share of the screen's height. In Pasargad the card terminal floats after him. */
+const HIS_ROOM = 0.1
+const HIS_ROOM_WITH_TERMINAL = 0.24
+/** About has two things behind him: a narrower card, then his speech bubble up to its tail. */
+const PLAYER_CARD_ROOM = 360
+const bubbleRoom = (vw: number) => (vw < 1100 ? 310 : 395)
+/** In a low window the bubble cannot stand above his head, so it sits this much further back. */
+const LOW = 680
+const BESIDE_HIS_HEAD = 80
 
-/** Where he stands across the screen: the zone's own choice, moved clear of the panel when the window is narrow. */
-function clearOfPanel(zone: ZoneSpec) {
+/** Which way he faces, 1 or -1, eased so that turning round slides the view instead of throwing it. */
+let heading = 1
+
+/**
+ * Where he stands across the screen. The card is on the left, behind him, and he stands just
+ * clear of it, so most of the screen shows the way ahead. Walking back he moves over to the right.
+ */
+function acrossScreen(zone: ZoneSpec) {
+  const back = (1 - heading) / 2
+  if (zone.camera.ndcX !== undefined) return isPortrait() ? 0 : zone.camera.ndcX
+  // The card is below him: he keeps a little to the side he comes from.
+  if (isPortrait()) return -0.3 * heading
+  if (sideways.matches) return (zone.id === 'pasargad' ? 0.38 : 0.3) + 0.2 * back
   const vw = window.innerWidth
-  const { ndcX } = zone.camera
-  if (sideways.matches) return -0.54
-  // About has two things beside him, the card and his speech bubble.
-  if (zone.id === 'about') return vw < 1100 ? 0.55 : ndcX
-  const free = 1 - (2 * (PANEL_ROOM * panelScale() + HIS_ROOM)) / vw
-  return ndcX < 0 ? Math.max(Math.min(ndcX, free), -0.6) : Math.min(Math.max(ndcX, -free), 0.6)
+  const vh = window.innerHeight
+  const room =
+    zone.id === 'about'
+      ? (PLAYER_CARD_ROOM + bubbleRoom(vw)) * panelScale() + (vh < LOW ? BESIDE_HIS_HEAD : 0)
+      : CARD_ROOM * panelScale() + vh * (zone.id === 'pasargad' ? HIS_ROOM_WITH_TERMINAL : HIS_ROOM)
+  const clear = (2 * room) / vw - 1
+  return Math.min(Math.max(clear, -0.3) + 0.3 * back, 0.6)
 }
 
 export function heroFraming(out: Framing) {
@@ -86,7 +106,7 @@ export function zoneFraming(zone: ZoneSpec, x: number, groundY: number, dir: 1 |
   const portrait = isPortrait()
   out.focus.set(Math.min(x + c.lookAhead * dir, zone.origin[0] + (c.holdAt ?? Infinity)), groundY + CHARACTER_HEIGHT * GAME_SCALE * 0.5, 0)
   out.view = portrait ? c.view * (c.portrait?.zoom ?? 1.35) : c.view
-  out.ndcX = portrait ? 0 : clearOfPanel(zone)
+  out.ndcX = acrossScreen(zone)
   // Portrait: the panel docks over the bottom half, so he stands just above it with headroom
   // for his jump arcs below the HUD.
   out.ndcY = portrait ? (c.portrait?.ndcY ?? 0.28) : c.ndcY
@@ -128,6 +148,8 @@ export function direct(dt: number) {
   resetDriver()
   const { segment, local } = resolve(conductor.smooth)
   world.local = local
+  const facing = segment.kind === 'zone' && !conductor.reducedMotion ? world.dir : 1
+  heading = MathUtils.damp(heading, facing, 2.5, dt)
   announce(segment, local)
 
   if (segment.kind === 'zone') {
