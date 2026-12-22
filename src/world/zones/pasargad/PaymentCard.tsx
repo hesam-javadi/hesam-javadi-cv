@@ -2,10 +2,10 @@
 
 import { OUTLINE } from '../../character/toon'
 import { Block, Part } from '../kit'
-import { GOLD, NAVY } from './palette'
+import { CORAL, NAVY } from './palette'
 
 /** A giant payment card. Chip, stripe and contactless arcs; no brand marks. */
-export function PaymentCard({ color = GOLD }: { color?: string }) {
+export function PaymentCard({ color = CORAL }: { color?: string }) {
   return (
     <group>
       <Block size={[2.0, 0.08, 1.25]} radius={0.04} color={color} />

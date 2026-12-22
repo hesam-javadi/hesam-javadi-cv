@@ -133,20 +133,23 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     origin: [24, 0],
     path: [
       { x: 0, y: 0 },
-      { x: 5, y: 0 },
-      { x: 6.4, y: 1.1, jump: 0.7 },
-      { x: 9.6, y: 1.1 },
-      { x: 11.2, y: 0, jump: 0.5 },
-      { x: 16, y: 0 },
-      { x: 17.6, y: 1.4, jump: 0.8 },
-      { x: 21, y: 1.4 },
-      { x: 22.6, y: 0, jump: 0.5 },
+      { x: 5.2, y: 0 },
+      // Onto the three keys, one per merchant check.
+      { x: 6.6, y: 0.99, jump: 0.6 },
+      { x: 10.6, y: 0.99 },
+      { x: 11.8, y: 0, jump: 0.45 },
+      { x: 16.2, y: 0 },
+      // Onto the shop's raised pavement.
+      { x: 17.7, y: 0.5, jump: 0.55 },
+      { x: 23.9, y: 0.5 },
+      { x: 25.1, y: 0, jump: 0.35 },
       { x: 26, y: 0 },
     ],
     length: 3.4,
     panel: [0.06, 0.94],
-    camera: { ...gameCamera, ndcX: -0.2 },
-    sky: ['#eaf6f3', '#d9ebf2'],
+    // Portrait: a little further back, so the signs clear the top buttons.
+    camera: { ...gameCamera, ndcX: -0.2, portrait: { zoom: 1.6 } },
+    sky: ['#a9cdea', '#ffe6cc'],
   },
   parbaz: {
     id: 'parbaz',

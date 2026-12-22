@@ -1,8 +1,8 @@
 /* Pasargad: a thermal receipt hanging out of a POS printer slot. */
 .root {
-  --navy: #15324f;
-  --mint: #3fd0a6;
-  --gold: #f2c14e;
+  --navy: #22304a;
+  --mint: #25c48a;
+  --gold: #ffb02e;
   --receipt: #fffdf7;
   --tooth: 7px;
 
@@ -269,7 +269,7 @@
   }
 }
 
-@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+@media (max-width: 760px), (max-aspect-ratio: 9/10), (max-height: 480px) and (orientation: landscape) {
   .root {
     justify-self: stretch;
     align-self: end;
