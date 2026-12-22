@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { resume } from '../../data/resume'
 import { teleportTo } from '../../world/conductor/conductor'
+import { useCoins, useCoinTotal } from '../../world/coins'
 import s from './ContactPanel.module.css'
 
 export default function ContactPanel() {
   const { email, phone, linkedin, github } = resume.contact
   const [copied, setCopied] = useState(false)
   const [announce, setAnnounce] = useState('')
+  const coins = useCoins()
+  const total = useCoinTotal()
   const emailRef = useRef<HTMLAnchorElement>(null)
   const timer = useRef<number | undefined>(undefined)
 
@@ -51,6 +54,13 @@ export default function ContactPanel() {
           Let's build something
         </h2>
         <p className={s.lead}>Have a backend to build or a team to join? Send {resume.firstName} a message.</p>
+
+        {coins > 0 && total > 0 && (
+          <p className={s.run}>
+            <span className={s.coin} aria-hidden="true" />
+            {coins >= total ? `You found all ${total} coins on the way here.` : `You found ${coins} of ${total} coins on the way here.`}
+          </p>
+        )}
 
         <div className={s.emailRow}>
           <button type="button" className={s.btn} onClick={copyEmail}>

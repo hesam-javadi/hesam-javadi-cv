@@ -36,6 +36,8 @@ export interface ConductorState {
   knocking: boolean
   /** A touch screen is in use: show the on-screen buttons and touch hints. */
   touch: boolean
+  /** Start was pressed before the 3D world was ready; he sets off as soon as it is. */
+  waiting: boolean
   reducedMotion: boolean
   /** Dev aid: holds the journey still so any position can be inspected. */
   freeze?: boolean
@@ -52,6 +54,7 @@ export const conductor: ConductorState = {
   traveling: false,
   knocking: false,
   touch: false,
+  waiting: false,
   reducedMotion: false,
   snap: { phase: 'none', t: 0 },
 }
@@ -89,8 +92,12 @@ function rateAt(u: number) {
 
 // ---------- input ----------
 
-/** A wheel or trackpad stream counts as held for this long after its latest event. */
+/** A trackpad stream counts as held for this long after its latest event. */
 const WHEEL_HOLD_MS = 170
+/** A mouse wheel turns in separate notches; this long bridges the gaps when it is turned slowly. */
+const NOTCH_HOLD_MS = 380
+const NOTCH_GAP_MS = 45
+const NOTCH_SIZE = 50
 /** A swipe counts as held for this long after the finger last moved. */
 const TOUCH_HOLD_MS = 130
 const SNAP_OUT_MS = 380
@@ -166,6 +173,7 @@ function onWheel(e: WheelEvent) {
   wheel.lastAt = now
 
   // A new stream, or a change of direction, starts fresh.
+  if (dir !== wheel.dir) wheel.until = 0
   if (gap > 120 || dir !== wheel.dir) {
     wheel.peak = 0
     wheel.falls = 0
@@ -180,7 +188,8 @@ function onWheel(e: WheelEvent) {
   wheel.lastMag = mag
   wheel.dir = dir
   if (wheel.inertia) return
-  wheel.until = now + WHEEL_HOLD_MS
+  const notch = gap > NOTCH_GAP_MS && mag >= NOTCH_SIZE
+  wheel.until = Math.max(wheel.until, now + (notch ? NOTCH_HOLD_MS : WHEEL_HOLD_MS))
   if (!conductor.started) nudge()
 }
 
@@ -226,7 +235,7 @@ function onTouchEnd(e: TouchEvent) {
 
 /** Typing, or on a control that has its own use for Space. */
 const usesSpace = (el: Element | null) =>
-  !!el?.closest('a, button, summary, input, textarea, select, [contenteditable], [role="button"]')
+  !!el?.closest('button, summary, input, textarea, select, [contenteditable], [role="button"]')
 
 /** Standing on solid ground with the controls his: the only time he can use things or hop. */
 function canAct() {
@@ -239,6 +248,10 @@ export function pressAction() {
   if (canAct() && !runAction()) emit({ type: 'jump' })
 }
 
+const FORWARD = new Set(['ArrowRight', 'KeyD', 'ArrowDown', 'PageDown'])
+const BACK = new Set(['ArrowLeft', 'KeyA', 'PageUp'])
+const HOP = new Set(['ArrowUp', 'KeyW'])
+
 function onKeyDown(e: KeyboardEvent) {
   if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || plainOpen()) return
   if (e.code === 'Space') {
@@ -246,22 +259,33 @@ function onKeyDown(e: KeyboardEvent) {
     e.preventDefault()
     if (e.repeat) return
     if (conductor.started) pressAction()
-    else nudge()
+    else startJourney()
     return
   }
-  if (e.code !== 'ArrowRight' && e.code !== 'ArrowLeft') return
+  // Enter starts too, unless it belongs to a link or button.
+  if (e.code === 'Enter' && !conductor.started && !document.activeElement?.closest('a') && !usesSpace(document.activeElement)) {
+    e.preventDefault()
+    startJourney()
+    return
+  }
+  const hop = HOP.has(e.code)
+  if (!hop && !FORWARD.has(e.code) && !BACK.has(e.code)) return
   const tag = (document.activeElement as HTMLElement | null)?.tagName
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
   e.preventDefault()
-  const dir = e.code === 'ArrowRight' ? 1 : -1
+  if (hop) {
+    if (!e.repeat && canAct()) emit({ type: 'jump' })
+    return
+  }
+  const dir = FORWARD.has(e.code) ? 1 : -1
   keys = keys.filter((k) => k !== dir)
   keys.push(dir)
   if (!conductor.started && dir === 1) nudge()
 }
 
 function onKeyUp(e: KeyboardEvent) {
-  if (e.code === 'ArrowRight') keys = keys.filter((k) => k !== 1)
-  if (e.code === 'ArrowLeft') keys = keys.filter((k) => k !== -1)
+  if (FORWARD.has(e.code)) keys = keys.filter((k) => k !== 1)
+  if (BACK.has(e.code)) keys = keys.filter((k) => k !== -1)
 }
 
 /** Moving on the title screen does nothing but point at the Start button (at most every 700 ms). */
@@ -274,11 +298,30 @@ function nudge() {
 
 // ---------- journey control ----------
 
+let worldReady = false
+
+/** The 3D world has drawn its first frames (or has gone away again). */
+export function setWorldReady(ready: boolean) {
+  worldReady = ready
+  if (!ready || !conductor.waiting) return
+  conductor.waiting = false
+  startJourney()
+}
+
 /** Leave the title screen: he stretches, snaps, and falls into the first zone on his own. */
 export function startJourney() {
   if (conductor.started) return
-  conductor.started = true
+  if (!worldReady) {
+    conductor.waiting = true
+    return
+  }
   visit.reset()
+  // Reduced motion: he is simply there, without the stretch and the long fall.
+  if (conductor.reducedMotion) {
+    land(checkpoints[1])
+    return
+  }
+  conductor.started = true
   auto = { target: checkpoints[1] }
   emit({ type: 'jump' })
 }

@@ -240,7 +240,7 @@
   background: var(--up);
   color: var(--ink);
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 700;
   line-height: 1.5;
 }
@@ -254,8 +254,8 @@
   align-items: center;
   gap: 4px;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--ink-muted);
+  font-size: 0.78rem;
+  color: var(--ink-soft);
   white-space: nowrap;
 }
 
@@ -298,7 +298,7 @@
   color: var(--up);
 }
 
-@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+@media (max-width: 760px), (max-aspect-ratio: 9/10), (max-height: 480px) and (orientation: landscape) {
   .root {
     justify-self: stretch;
     align-self: end;

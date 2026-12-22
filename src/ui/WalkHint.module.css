@@ -96,3 +96,14 @@
   font-size: 0.78rem;
   color: var(--ink-muted);
 }
+
+/* Short windows: one line, small enough to sit at his feet beside the panel column. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .text span {
+    display: none;
+  }
+
+  .text strong {
+    font-size: var(--step--1);
+  }
+}

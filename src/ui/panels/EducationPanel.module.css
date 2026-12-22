@@ -1,6 +1,6 @@
 /* Academy: a page torn from a spiral notebook. */
 .root {
-  --sheet: #fffefa;
+  --paper-page: #fffefa;
   --ballpoint: #2d4fbf;
   --margin-red: #e5534b;
   --pencil: #ffd34d;
@@ -70,7 +70,7 @@
   overscroll-behavior: contain;
   padding: 18px 22px 22px 66px;
   color: var(--ink);
-  background-color: var(--sheet);
+  background-color: var(--paper-page);
   background-image:
     linear-gradient(to right, transparent 50px, var(--margin-red) 50px, var(--margin-red) 52px, transparent 52px),
     repeating-linear-gradient(
@@ -204,13 +204,13 @@
   stroke-linejoin: round;
 }
 
-@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+@media (max-width: 760px), (max-aspect-ratio: 9/10), (max-height: 480px) and (orientation: landscape) {
   .root {
     --tilt: 0deg;
     justify-self: stretch;
     align-self: end;
     width: 100%;
-    max-height: 46svh;
+    max-height: var(--sheet, 46svh);
   }
 
   .page {
