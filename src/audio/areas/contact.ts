@@ -23,5 +23,4 @@ export const contact: AreaSound = {
     lead: { play: 'bell', gain: 0.13 },
     beat: { pattern: 'k.h...h.k.h...h.', gain: 0.16 },
   },
-  cues: [{ x: 9.2, play: 'finale' }],
 }
