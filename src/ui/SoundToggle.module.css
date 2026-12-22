@@ -1,0 +1,29 @@
+.toggle {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: var(--line) solid var(--hud-ink, var(--ink));
+  border-radius: 50%;
+  background: var(--hud-paper, var(--paper));
+  color: var(--hud-ink, var(--ink));
+  cursor: pointer;
+}
+
+.toggle svg {
+  width: 20px;
+  height: 20px;
+}
+
+.waves,
+.cross {
+  transition: opacity 0.15s var(--ease-out);
+}
+
+.toggle[aria-pressed='true'] .cross,
+.toggle[aria-pressed='false'] .waves {
+  opacity: 0;
+}

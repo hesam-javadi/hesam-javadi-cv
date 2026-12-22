@@ -159,7 +159,7 @@ function Pennant({ x, title, subtitle, color }: { x: number; title: string; subt
 /** The graduation cap: always a little ahead of him, because the degree is still expected. */
 function GraduationCap({ year }: { year: string }) {
   const ref = useRef<Group>(null)
-  const homeX = 19.6
+  const homeX = 16.2
   useZoneFrame((state) => {
     const g = ref.current
     if (!g) return
@@ -193,7 +193,7 @@ function FloatingSymbols() {
       { t: '+', x: 1, y: 3.6, z: -3, c: BALLPOINT },
       { t: '=', x: 7, y: 4.4, z: -3.5, c: MARGIN },
       { t: 'x²', x: 14, y: 4.0, z: -3, c: BALLPOINT },
-      { t: '%', x: 20.5, y: 4.6, z: -3.5, c: '#1e8e5a' },
+      { t: '%', x: 18, y: 4.6, z: -3.5, c: '#1e8e5a' },
       { t: '{ }', x: 4, y: 5.2, z: -6, c: '#7c5cff' },
     ],
     [],
@@ -222,13 +222,13 @@ export default function Education() {
       <BookStack x={6.8} top={1.4} />
       <BookStack x={7.9} top={2.1} />
       <RulerBridge x0={8} x1={11} y={2.1} />
-      <Block size={[1.2, 0.55, 0.7]} radius={0.12} color={ERASER} position={[14.2, 0.27, -1.0]} rotation={[0, 0.3, 0]} />
+      <Block size={[1.2, 0.55, 0.7]} radius={0.12} color={ERASER} position={[16.6, 0.27, -1.0]} rotation={[0, 0.3, 0]} />
       <Chalkboard />
       <Pennant x={1.2} title={sampad.shortName} subtitle={`${sampad.degree}, ${sampad.start.split(' ')[1]} – ${sampad.end.split(' ')[1]}`} color={MARGIN} />
-      <Pennant x={15.4} title={khu.shortName} subtitle={`${khu.degree}, ${khu.start.split(' ')[1]} – ${expectedYear}`} color={BALLPOINT} />
+      <Pennant x={12.6} title={khu.shortName} subtitle={`${khu.degree}, ${khu.start.split(' ')[1]} – ${expectedYear}`} color={BALLPOINT} />
       <GraduationCap year={expectedYear} />
       <FloatingSymbols />
-      {[2.6, 5.6, 6.8, 9.5, 13.5, 17.5].map((x, i) => (
+      {[2.6, 5.6, 6.8, 9.5, 13.5, 16].map((x, i) => (
         <Coin key={x} x={x} y={[0.8, 1.7, 2.4, 2.9, 0.8, 0.8][i]} star />
       ))}
     </group>
