@@ -231,8 +231,10 @@
     );
 }
 
-/* The rubber stamp thumps down after the receipt finishes printing. */
+/* The rubber stamp thumps down when the registration is approved (data-landed). */
 .stamp {
+  --p: 0;
+  transition: --p 0.3s var(--ease-out);
   position: absolute;
   right: 18px;
   bottom: 30px;
@@ -247,26 +249,12 @@
   letter-spacing: 0.04em;
   line-height: 1;
   pointer-events: none;
-  opacity: 0;
-  transform: rotate(-14deg) scale(1.4);
+  opacity: var(--p);
+  transform: rotate(calc(-22deg + var(--p) * 8deg)) scale(calc(1.4 - var(--p) * 0.4));
 }
 
-[data-visible='true'] > .root .stamp {
-  animation: thump 0.42s var(--ease-out) 0.95s both;
-}
-
-@keyframes thump {
-  0% {
-    opacity: 0;
-    transform: rotate(-22deg) scale(1.4);
-  }
-  60% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 1;
-    transform: rotate(-14deg) scale(1);
-  }
+.stamp[data-landed='true'] {
+  --p: 1;
 }
 
 @media (max-width: 760px), (max-aspect-ratio: 9/10), (max-height: 480px) and (orientation: landscape) {
@@ -318,12 +306,6 @@
 
   .stamp {
     transform: rotate(-14deg);
-    transition: opacity 0.3s ease;
-  }
-
-  [data-visible='true'] > .root .stamp {
-    animation: none;
-    opacity: 1;
   }
 }
 

@@ -2,6 +2,7 @@
 // the one behind the "Pay" button: the card taps, the message runs along the route to the bank
 // and back, the terminal says "Approved" and prints.
 
+import { DOCKED } from '../../../ui/layout'
 import { visit } from '../../visit'
 import { hesamX } from './progress'
 import { clamp01 } from '../kit'
@@ -12,17 +13,28 @@ const REACHED_BANK = 1.1
 const BACK = 1.9
 const LENGTH = 2.4
 
-// Just past the terminal, where he no longer hides it, and close enough that a phone (about two
-// units either side of him) still has the card, the terminal and its receipt on screen.
-export const PAY_X = 22.95
-export const PAY_REACH = 0.4
+// From just past the terminal, where he no longer hides it, to the end of the raised pavement.
+const FROM = 22.55
+const TO = 23.9
+export const PAY_X = (FROM + TO) / 2
+export const PAY_REACH = (TO - FROM) / 2
+/** A phone shows about two units either side of him; beyond this the terminal is off its screen. */
+const TO_ON_PHONE = 23.35
+/** Behind this he has left the counter, and the paid receipt gives way to the walk's own state. */
+const LEFT_COUNTER = 22
 
 let running = false
 /** Scene clock at the start; NaN until the first frame after the press. */
 let startedAt = Number.NaN
 let elapsed = 0
+/** He paid with the button and is still around: the receipt stays. */
+let paid = false
 
-export const canPay = () => !running
+const phone = window.matchMedia(DOCKED)
+
+export const canPay = () => !running && (!phone.matches || hesamX() <= TO_ON_PHONE)
+
+export const hasPaid = () => paid
 
 export function pay() {
   running = true
@@ -32,12 +44,16 @@ export function pay() {
 
 function finish() {
   running = false
+  paid = true
   visit.set('pep-payments', Number(visit.get('pep-payments') ?? 0) + 1)
 }
 
 /** Once a frame. Walking away finishes the payment at once. */
 export function updatePayment(time: number) {
-  if (!running) return
+  if (!running) {
+    if (hesamX() < LEFT_COUNTER) paid = false
+    return
+  }
   if (Number.isNaN(startedAt)) startedAt = time
   elapsed = time - startedAt
   if (elapsed >= LENGTH || Math.abs(hesamX() - PAY_X) > PAY_REACH) finish()

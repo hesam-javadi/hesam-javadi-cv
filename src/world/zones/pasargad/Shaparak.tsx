@@ -105,21 +105,24 @@ export default function Shaparak() {
       <group ref={badge} visible={false}>
         <Batch make={approval} />
       </group>
-      <group position={[14, 3.42, -2.8]}>
+      <group position={[14, 3.47, -2.8]}>
         <group ref={pending}>
-          <Block size={[2.2, 0.78, 0.1]} color={WAITING} outline={OUTLINE.prop} />
-          <Label ink position={[0, -0.2, 0.08]} fontSize={0.19}>
+          <Block size={[2.2, 0.92, 0.1]} color={WAITING} outline={OUTLINE.prop} />
+          <Label ink position={[0, -0.29, 0.08]} fontSize={0.19}>
             {LABELS.pending}
           </Label>
         </group>
         <group ref={approved} visible={false}>
-          <Block size={[2.2, 0.78, 0.1]} color={DONE} outline={OUTLINE.prop} />
-          <Label ink position={[0, -0.2, 0.08]} fontSize={0.19}>
+          <Block size={[2.2, 0.92, 0.1]} color={DONE} outline={OUTLINE.prop} />
+          <Label ink position={[0, -0.29, 0.08]} fontSize={0.19}>
             {LABELS.approved}
           </Label>
         </group>
-        <Label ink position={[0, 0.12, 0.08]} fontSize={0.28}>
+        <Label ink position={[0, 0.25, 0.08]} fontSize={0.28}>
           {LABELS.network}
+        </Label>
+        <Label ink position={[0, 0, 0.08]} fontSize={0.16}>
+          {LABELS.networkKind}
         </Label>
       </group>
     </group>

@@ -11,7 +11,7 @@ import { box, chip } from './pieces'
 import { Cells, type Cell } from './Cells'
 import { LABELS } from './labels'
 import { BRICK, CREAM, DONE, INTERIOR, NAVY, PAPER, PAVEMENT, PAVEMENT_SIDE, SCREEN, WAITING } from './palette'
-import { paymentNow } from './payment'
+import { hasPaid, paymentNow } from './payment'
 import { Customer, Shopkeeper } from './People'
 import { eased, walked } from './progress'
 import { useShop } from './shops'
@@ -110,7 +110,7 @@ const arrived = new Color(DONE)
 function light(index: number, out: Color) {
   const payment = paymentNow()
   if (payment) out.copy(payment.approved ? arrived : payment.stop === index ? moving : off)
-  else out.copy(walked(22.2, 22.9) * 4 > index + 0.2 ? arrived : off)
+  else out.copy(hasPaid() || walked(22.2, 22.9) * 4 > index + 0.2 ? arrived : off)
 }
 
 function RouteBoard() {

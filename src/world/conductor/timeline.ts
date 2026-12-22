@@ -138,12 +138,15 @@ export const zones: Record<ZoneId, ZoneSpec> = {
       { x: 6.6, y: 0.99, jump: 0.6 },
       { x: 10.6, y: 0.99 },
       { x: 11.8, y: 0, jump: 0.45 },
+      { x: 12.2, y: 0 },
+      // Slower past Shaparak: the first try, the retry and the approval need time to be seen.
+      { x: 14.8, y: 0, pace: 1.5 },
       { x: 16.2, y: 0 },
       // Onto the shop's raised pavement.
       { x: 17.7, y: 0.5, jump: 0.55 },
       { x: 22.2, y: 0.5 },
-      // Half speed past the counter, so the first payment can be seen and the Pay button caught.
-      { x: 23.4, y: 0.5, pace: 1.6 },
+      // And past the counter, so the first payment can be seen and the Pay button caught.
+      { x: 23.4, y: 0.5, pace: 1.2 },
       { x: 23.9, y: 0.5 },
       { x: 25.1, y: 0, jump: 0.35 },
       { x: 26, y: 0 },
