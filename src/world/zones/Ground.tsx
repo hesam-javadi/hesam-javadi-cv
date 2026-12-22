@@ -43,7 +43,8 @@ export default function Ground({
     <group position={[ox, oy, 0]}>
       {blocks.map((b, i) => (
         <group key={i} position={[b.x, b.y, 0]}>
-          <Block size={[b.w, thickness, depth]} radius={0.16} color={side ?? top} position={[0, -thickness / 2, 0]} outline={outline} />
+          {/* Its top stays just under the cover's: level with it, the two flickered in stripes. */}
+          <Block size={[b.w, thickness - 0.04, depth]} radius={0.16} color={side ?? top} position={[0, -thickness / 2 - 0.02, 0]} outline={outline} />
           <Block size={[b.w + 0.04, 0.16, depth + 0.04]} radius={0.07} color={top} position={[0, -0.08, 0]} outline={outline} />
         </group>
       ))}

@@ -71,7 +71,9 @@ export function onFrame(fn: Listener) {
 // ---------- speed ----------
 
 /** Walking speed in world units per second, the same in every zone. */
-export const WALK_SPEED = 5.5
+export const WALK_SPEED = 3.2
+/** Seconds he takes to reach that speed, and to stop. Ordinary walking only. */
+const WALK_EASE = 0.15
 /** Playback rate of transitions and the title screen, in story units per second. */
 export const SCENE_RATE = 0.9
 
@@ -103,6 +105,8 @@ const touch = { id: null as number | null, x: 0, y: 0, dir: 0 as Dir, until: 0 }
 let auto: { target: number } | null = null
 /** Playing through a moment that cannot be paused: its direction and where it comes to rest. */
 let lock: { dir: 1 | -1; end: number } | null = null
+/** 0..1 how far into his stride he is: eases his walk in and out. */
+let gait = 0
 let teleport: { phase: 'out' | 'in'; start: number; target: number } | null = null
 let running = false
 let frame = 0
@@ -297,6 +301,7 @@ export function teleportTo(u: number) {
 
 function land(target: number) {
   conductor.smooth = target
+  gait = 0
   conductor.started = target > 0
   // Never left standing mid-air: a landing inside a jump finishes it.
   const r = atomicAt(target)
@@ -361,17 +366,30 @@ export function step(now: number) {
 
     let dir: Dir = lock ? lock.dir : want
     if (!dir && auto) dir = auto.target > conductor.smooth ? 1 : -1
+    // Walking eases in and out. Anything that plays on its own runs at its full rate.
+    let easingOut = false
+    if (lock || auto) gait = 1
+    else if (dir) gait = Math.min(1, (dir === conductor.direction ? gait : 0) + dt / WALK_EASE)
+    else if (gait > 0) {
+      gait = Math.max(0, gait - dt / WALK_EASE)
+      dir = conductor.direction
+      easingOut = true
+    }
 
     if (dir) {
-      let next = conductor.smooth + dir * rateAt(conductor.smooth) * dt
+      let next = conductor.smooth + dir * gait * rateAt(conductor.smooth) * dt
       if (lock && (dir > 0 ? next >= lock.end : next <= lock.end)) {
         next = lock.end
         lock = null
       }
       // Stepping into a scene change or a jump (or landing straight into the next one):
       // it plays through to solid ground whatever the controls do.
+      // The last step of a stop never begins one: he stays on the edge instead.
       const r = lock ? null : atomicAt(next)
-      if (r) lock = { dir, end: restAfter(r, dir) }
+      if (r && easingOut) {
+        next = conductor.smooth
+        gait = 0
+      } else if (r) lock = { dir, end: restAfter(r, dir) }
       if (auto && !lock && (dir > 0 ? next >= auto.target : next <= auto.target)) {
         next = auto.target
         auto = null
@@ -383,6 +401,7 @@ export function step(now: number) {
         conductor.started = false
         auto = null
         lock = null
+        gait = 0
       }
     }
   }
@@ -443,6 +462,7 @@ export function startConductor() {
       teleport = null
       auto = null
       lock = null
+      gait = 0
       conductor.smooth = Math.min(Math.max(u, 0), totalLength)
       conductor.started = conductor.smooth > 0
     }

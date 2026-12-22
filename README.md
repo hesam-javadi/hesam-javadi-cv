@@ -4,7 +4,7 @@ Hesam Javadi's resume, built as a 3D journey. A hand-modeled, cel-shaded version
 stands on his name; press "Start the journey" and he stretches toward the bottom of the page,
 then shrinks and falls into a side-scrolling world. Each job has its own zone, outfit and
 transition. Hold → to walk and ← to walk back (scrolling and swiping do the same; touch screens
-get on-screen buttons). Space uses whatever is in reach, or makes him hop. He always walks at the same speed and stops the moment you let go. He
+get on-screen buttons). Space uses whatever is in reach, or makes him hop. He always walks at the same speed and stops as soon as you let go. He
 reacts to your pointer and your clicks.
 
 React 19, Vite 8, TypeScript, React Three Fiber, drei. Deployed to GitHub Pages from `main`.
