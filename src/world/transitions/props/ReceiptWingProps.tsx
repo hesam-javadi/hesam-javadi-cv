@@ -6,25 +6,26 @@ import { WingRig } from '../../fx/Wing'
 import { Block, Label, Part, clamp01, progressOf, range, smooth } from '../../zones/kit'
 import { RECEIPT_WING } from '../layout'
 import { useZoneFrame } from '../../zones/slot'
+import { Batch } from '../../zones/pasargad/Batch'
+import { box, cylinder } from '../../zones/pasargad/pieces'
+import { DONE, NAVY } from '../../zones/pasargad/palette'
+import { SCREEN_AT, terminal } from '../../zones/pasargad/terminals'
 
-const NAVY = '#15324f'
-const MINT = '#3fd0a6'
+/** A card terminal on a stand, like the one in the shop he has just left. */
+const kiosk = () => [
+  cylinder(0.07, 0.09, 0.8, '#c9d3dc', { at: [0, 0.4, 0] }),
+  box([0.7, 0.08, 0.5], NAVY, { at: [0, 0.04, 0] }),
+  ...terminal([0, 1.05, 0], 'roll'),
+]
 
 function Kiosk() {
   return (
     <group position={[RECEIPT_WING.kioskX, 0, -0.25]}>
-      <Part color="#c9d3dc" position={[0, 0.5, 0]} outline={OUTLINE.small}>
-        <cylinderGeometry args={[0.07, 0.09, 1.0, 10]} />
-      </Part>
-      <Block size={[0.7, 0.08, 0.5]} radius={0.03} color={NAVY} position={[0, 0.04, 0]} />
-      <group position={[0, 1.15, 0]} rotation={[-0.25, 0, 0]}>
-        <Block size={[0.62, 0.5, 0.36]} radius={0.08} color={NAVY} />
-        <Block size={[0.44, 0.2, 0.02]} radius={0.03} color={MINT} position={[0, 0.06, 0.185]} outline={0} />
-        <Label mono position={[0, 0.06, 0.2]} fontSize={0.06} color={NAVY} outlineWidth={0}>
-          Printing
-        </Label>
-        <Block size={[0.46, 0.03, 0.06]} radius={0.01} color="#05101c" position={[0, 0.25, -0.05]} outline={0} />
-      </group>
+      <Batch make={kiosk} />
+      <Block size={SCREEN_AT.size} radius={0.008} color={DONE} position={[0, 1.05 + SCREEN_AT.y, SCREEN_AT.z]} outline={0} />
+      <Label ink position={[0, 1.05 + SCREEN_AT.y, SCREEN_AT.z + 0.02]} fontSize={0.075}>
+        Printing
+      </Label>
     </group>
   )
 }
