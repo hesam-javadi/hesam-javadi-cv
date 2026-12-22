@@ -21,6 +21,12 @@ export interface TransitionContext {
 /** A transition choreography: a pure function of local progress (0..1) that writes the driver and framing. */
 export type Choreography = (t: number, ctx: TransitionContext) => void
 
+/** A named moment in a scene change, at local progress `at` (between 0 and 1), for sound and effects. */
+export interface SceneCue {
+  at: number
+  cue: string
+}
+
 export const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1)
 export const smoothstep = (t: number) => {
   const x = clamp01(t)

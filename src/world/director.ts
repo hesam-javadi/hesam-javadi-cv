@@ -4,6 +4,8 @@
 
 import { Color, Vector3 } from 'three'
 import { conductor } from './conductor/conductor'
+import { DOCKED } from '../ui/layout'
+import { announce } from './announcer'
 import { resolve, samplePath, zones, type ZoneSpec } from './conductor/timeline'
 import { driver } from './character/driver'
 import { CHARACTER_HEIGHT, GAME_SCALE, HERO_SCALE, cameraTarget, fx, heroAnchor, makeFraming, type Framing } from './framing'
@@ -36,11 +38,7 @@ const ctx: TransitionContext = {
   time: 0,
 }
 
-/**
- * Docked layout: the panel sits along the bottom and he is framed above it. Must match the
- * CSS breakpoint every panel uses: (max-width: 760px), (max-aspect-ratio: 9/10).
- */
-const docked = window.matchMedia('(max-width: 760px), (max-aspect-ratio: 9/10)')
+const docked = window.matchMedia(DOCKED)
 function isPortrait() {
   return docked.matches
 }
@@ -113,6 +111,7 @@ export function direct(dt: number) {
   resetDriver()
   const { segment, local } = resolve(conductor.smooth)
   world.local = local
+  announce(segment, local)
 
   if (segment.kind === 'zone') {
     const zone = segment.zone

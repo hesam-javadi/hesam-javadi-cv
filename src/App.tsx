@@ -6,6 +6,7 @@ import ClickBurst from './ui/ClickBurst'
 import { deviceProfile } from './world/device'
 import WalkHint from './ui/WalkHint'
 import TouchControls from './ui/TouchControls'
+import ActionButton from './ui/ActionButton'
 
 const Stage = lazy(() => import('./world/Stage'))
 
@@ -55,6 +56,7 @@ function Site() {
         <>
           <WalkHint />
           <TouchControls />
+          <ActionButton />
         </>
       )}
       {plain && <PlainResume onClose={webgl ? () => setPlain(false) : undefined} />}

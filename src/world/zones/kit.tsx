@@ -8,6 +8,7 @@ import { ExtrudeGeometry, MathUtils, Shape, Vector3, type Group } from 'three'
 import labelFont from '@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-700-normal.woff?url'
 import monoFont from '@fontsource/space-mono/files/space-mono-latin-700-normal.woff?url'
 import { conductor } from '../conductor/conductor'
+import { emit } from '../events'
 import { segments, type TransitionId, type ZoneId } from '../conductor/timeline'
 import { driver } from '../character/driver'
 import { Part } from '../character/primitives'
@@ -84,11 +85,18 @@ export function Cloud({ scale = 1, color = '#ffffff', outline = OUTLINE.prop, ..
 export function Coin({ x, y, z = 0, color = '#f2c14e', star }: { x: number; y: number; z?: number; color?: string; star?: boolean }) {
   const ref = useRef<Group>(null)
   const worldX = useRef<number | null>(null)
+  const lastPast = useRef(0)
   useZoneFrame((state) => {
     const g = ref.current
     if (!g) return
     if (worldX.current === null) worldX.current = g.parent ? g.parent.getWorldPosition(tmp).x + x : x
     const past = driver.position.x - worldX.current
+    // Walking into it forwards picks it up. A longer stride than this is a section jump.
+    if (lastPast.current < 0 && past >= 0 && past - lastPast.current < 1) {
+      g.getWorldPosition(tmp)
+      emit({ type: 'coin', x: tmp.x, y: tmp.y, z: tmp.z })
+    }
+    lastPast.current = past
     const collected = clamp01(past / 0.5)
     g.rotation.y = state.clock.elapsedTime * 3 + x
     g.position.y = y + Math.sin(state.clock.elapsedTime * 2 + x) * 0.06 + collected * 0.9

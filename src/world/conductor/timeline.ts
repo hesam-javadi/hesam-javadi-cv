@@ -375,6 +375,8 @@ export interface PathSample {
   y: number
   /** 0..1 inside a jump arc, -1 when walking on the ground. */
   arc: number
+  /** Which leg of the path he is airborne on (jump, climb or glide), -1 on the ground. */
+  air: number
   /** 0..1 inside a glide segment, -1 otherwise. */
   glide: number
   /** Arc progress of the landing used for squash, 0 when not landing. */
@@ -398,7 +400,7 @@ export function samplePath(zone: ZoneSpec, p: number): PathSample {
   const x = Math.min(Math.max(p, 0), 1) * width
   if (path.length === 1) {
     const y = oy + path[0].y
-    return { x: ox + x, y, arc: -1, glide: -1, landing: 0, ground: y, frame: y }
+    return { x: ox + x, y, arc: -1, air: -1, glide: -1, landing: 0, ground: y, frame: y }
   }
   for (let i = 1; i < path.length; i++) {
     const a = path[i - 1]
@@ -410,7 +412,7 @@ export function samplePath(zone: ZoneSpec, p: number): PathSample {
         const y = a.y + (b.y - a.y) * s + 4 * lift * s * (1 - s)
         const landing = s > 0.88 ? (s - 0.88) / 0.12 : 0
         const frame = oy + a.y + (b.y - a.y) * s * s * (3 - 2 * s)
-        return { x: ox + x, y: oy + y, arc: s, glide: -1, landing, ground: oy + Math.max(a.y, b.y), frame }
+        return { x: ox + x, y: oy + y, arc: s, air: i, glide: -1, landing, ground: oy + Math.max(a.y, b.y), frame }
       }
       if (b.climb) {
         // Rising in a thermal: an eased climb to a little above the cloud, then settling onto it.
@@ -421,24 +423,33 @@ export function samplePath(zone: ZoneSpec, p: number): PathSample {
         const y = a.y + (b.y + over - a.y) * e - over * settle * settle * (3 - 2 * settle)
         const landing = s > 0.92 ? (s - 0.92) / 0.08 : 0
         const frame = oy + a.y + (b.y - a.y) * e
-        return { x: ox + x, y: oy + y, arc: s, glide: -1, landing, ground: oy + Math.max(a.y, b.y), frame }
+        return { x: ox + x, y: oy + y, arc: s, air: i, glide: -1, landing, ground: oy + Math.max(a.y, b.y), frame }
       }
       if (b.glide) {
         // Gentle S-curve descent, flaring just before touchdown.
         const e = s < 0.85 ? s * 0.92 : 0.782 + (s - 0.85) / 0.15 * 0.218
         const y = a.y + (b.y - a.y) * e
         const landing = s > 0.94 ? (s - 0.94) / 0.06 : 0
-        return { x: ox + x, y: oy + y, arc: -1, glide: s, landing, ground: oy + b.y, frame: oy + y }
+        return { x: ox + x, y: oy + y, arc: -1, air: i, glide: s, landing, ground: oy + b.y, frame: oy + y }
       }
       // Just landed: a short squash window after the arc ends.
       const prevWasJump = !b.jump && (!!a.jump || !!a.glide || !!a.climb)
       const afterLanding = prevWasJump && x - a.x < 0.5 ? 1 - (x - a.x) / 0.5 : 0
       const y = a.y + (b.y - a.y) * s
-      return { x: ox + x, y: oy + y, arc: -1, glide: -1, landing: afterLanding, ground: oy + y, frame: oy + y }
+      return { x: ox + x, y: oy + y, arc: -1, air: -1, glide: -1, landing: afterLanding, ground: oy + y, frame: oy + y }
     }
   }
   const last = path[path.length - 1]
-  return { x: ox + last.x, y: oy + last.y, arc: -1, glide: -1, landing: 0, ground: oy + last.y, frame: oy + last.y }
+  return { x: ox + last.x, y: oy + last.y, arc: -1, air: -1, glide: -1, landing: 0, ground: oy + last.y, frame: oy + last.y }
+}
+
+/** Highest point of an airborne leg (`PathSample.air`), in world units. */
+export function airPeak(zone: ZoneSpec, leg: number) {
+  const a = zone.path[leg - 1]
+  const b = zone.path[leg]
+  let peak = -Infinity
+  for (let k = 0; k <= 16; k++) peak = Math.max(peak, samplePath(zone, (a.x + ((b.x - a.x) * k) / 16) / zoneWidth(zone)).y)
+  return peak
 }
 
 /** Horizontal speed (world units per second) the path asks for at local progress p, if it sets one. */

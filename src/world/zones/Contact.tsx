@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import { Color, Plane, Raycaster, Vector2, Vector3, type Group, type InstancedMesh, Matrix4 } from 'three'
 import { zones } from '../conductor/timeline'
-import { onWorldEvent } from '../conductor/conductor'
+import { emit, onWorldEvent } from '../events'
 import { OUTLINE } from '../character/toon'
 import { world } from '../state'
 import { Block, Part } from './kit'
@@ -232,6 +232,7 @@ function Fireworks() {
       ray.setFromCamera(new Vector2((e.x / window.innerWidth) * 2 - 1, -(e.y / window.innerHeight) * 2 + 1), camera)
       if (!ray.ray.intersectPlane(plane, hit)) return
       bursts.current.push({ origin: hit.clone(), start: clock.elapsedTime, color: palette[bursts.current.length % palette.length] })
+      emit({ type: 'firework', auto: false })
       if (bursts.current.length > 6) bursts.current.shift()
     })
   }, [camera, clock, palette])
@@ -248,6 +249,7 @@ function Fireworks() {
         start: now,
         color: palette[(i + 1) % palette.length],
       })
+      emit({ type: 'firework', auto: true })
       if (bursts.current.length > 6) bursts.current.shift()
     }
     let n = 0
