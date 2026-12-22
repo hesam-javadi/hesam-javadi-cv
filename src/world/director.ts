@@ -8,6 +8,7 @@ import { panelScale, DOCKED, SIDEWAYS } from '../ui/layout'
 import { announce } from './announcer'
 import { FINISH, resolve, samplePath, zones, type ZoneSpec } from './conductor/timeline'
 import { driver } from './character/driver'
+import { sizeAt } from './character/growth'
 import { CHARACTER_HEIGHT, GAME_SCALE, HERO_SCALE, cameraTarget, fx, heroAnchor, makeFraming, type Framing } from './framing'
 import { choreographies } from './transitions'
 import { world } from './state'
@@ -115,12 +116,16 @@ function resetDriver() {
   // He follows the pointer only on the title screen; in the world his head stays with his body.
   driver.look = 0
   driver.snapYaw = false
+  driver.age = 1
   driver.stroll = false
   fx.speed = 0
   fx.dirX = 0
   fx.dirY = 1
   world.wing = 0
 }
+
+/** He grows up on the ruler bridge, between his school and his university. */
+const ageAt = (x: number) => smoothstep(Math.min(1, Math.max(0, (x - 8.3) / 2.4)))
 
 export function direct(dt: number) {
   world.time += dt
@@ -154,7 +159,8 @@ export function direct(dt: number) {
 
     const sample = samplePath(zone, local)
     driver.position.set(sample.x, sample.y, 0)
-    driver.scale = GAME_SCALE
+    driver.age = zone.id === 'education' ? ageAt(sample.x - zone.origin[0]) : 1
+    driver.scale = GAME_SCALE * sizeAt(driver.age)
     driver.stroll = true
     driver.arc = sample.arc
     driver.landing = sample.landing
@@ -223,5 +229,8 @@ export function direct(dt: number) {
   world.skyTop.copy(colorA.set(from.sky[0]).lerp(colorB.set(to.sky[0]), k))
   world.skyBottom.copy(colorA.set(from.sky[1]).lerp(colorB.set(to.sky[1]), k))
   choreographies[spec.id](local, ctx)
+  // He arrives at school as a boy; every other scene change is the adult's.
+  driver.age = to.id === 'education' && local >= 0.5 ? 0 : 1
+  driver.scale *= sizeAt(driver.age)
   prevX = driver.position.x
 }

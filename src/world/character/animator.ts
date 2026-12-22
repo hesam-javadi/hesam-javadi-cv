@@ -26,6 +26,7 @@ import {
 } from './pose'
 import type { CharacterDriver, ExpressionId } from './driver'
 import { BROW_Y } from './face'
+import { Growth, armsAt, legsAt, widthAt } from './growth'
 import { STANCE_X, STANCE_YAW, footPose, gaitFoot, gaitFor, roll, type FootPose, type Gait } from './gait'
 import { CHEST_Y, FORE_ARM, HIP, HIPS_Y, SHIN, THIGH, UPPER_ARM } from './rig'
 
@@ -91,10 +92,13 @@ interface Foot {
   lift: number
   /** Progress of a step on the spot, or -1 when planted. */
   step: number
+  /** While he grows in mid-stride: how far the planted foot is from where the gait has it. */
+  ox: number
+  oz: number
   from: { x: number; z: number; yaw: number }
   down: boolean
 }
-const newFoot = (): Foot => ({ x: 0, z: 0, yaw: 0, pitch: 0, lift: 0, step: -1, from: { x: 0, z: 0, yaw: 0 }, down: true })
+const newFoot = (): Foot => ({ x: 0, z: 0, yaw: 0, pitch: 0, lift: 0, step: -1, ox: 0, oz: 0, from: { x: 0, z: 0, yaw: 0 }, down: true })
 
 export class CharacterAnimator {
   private j = {} as Record<JointName, Object3D>
@@ -137,6 +141,10 @@ export class CharacterAnimator {
   private expr: Expression = { ...EXPRESSIONS.neutral }
   private exprHold: { id: ExpressionId; until: number } | null = null
   private stretch = { leg: 1, torso: 1, arm: 1 }
+  private growth: Growth
+  private age = 1
+  /** His scale last frame, to notice when he is growing. */
+  private size = 1
   private squash = 1
   private flatten = 0
   private time = 0
@@ -149,6 +157,7 @@ export class CharacterAnimator {
       if (!node) throw new Error(`Character joint missing: ${name}`)
       this.j[name] = node
     }
+    this.growth = new Growth(root)
     root.traverse((o) => {
       if (o.name === 'dangle') this.dangles.push(o)
     })
@@ -223,6 +232,8 @@ export class CharacterAnimator {
     const p = this.target
     const w = this.weights
     const airborne = d.arc >= 0
+    this.age = d.age
+    this.growth.apply(d.age)
 
     // ---- how he is really moving ----
     const moved = Number.isNaN(this.lastPosition.x) ? 0 : d.position.x - this.lastPosition.x
@@ -262,7 +273,7 @@ export class CharacterAnimator {
       this.startBlend = 0
     }
     this.walking = wants
-    gaitFor(Math.max(this.pace, 0.4), this.gait)
+    gaitFor(Math.max(this.pace, 0.4), this.gait, legsAt(d.age))
     if (wants) {
       const facing = Math.sign(travel) * (Math.sign(Math.sin(this.yaw)) || 1)
       this.advance((facing * Math.abs(travel)) / (this.gait.stride * d.scale))
@@ -318,7 +329,7 @@ export class CharacterAnimator {
     // ---- idle fidgets ----
     if (d.interactive && !d.busy && !this.reaction && t - this.lastActivity > 7 && !airborne) {
       // Looking around turns his head away from his body, so it belongs to the title screen only.
-      const pool: ReactionId[] = d.look > 0 ? ['lookAround', 'glasses', 'footTap', 'stretch'] : ['glasses', 'footTap', 'stretch']
+      const pool: ReactionId[] = d.look > 0 ? ['lookAround', 'glasses', 'footTap', 'stretch'] : d.age < 1 ? ['footTap', 'stretch'] : ['glasses', 'footTap', 'stretch']
       this.trigger(pool[this.fidget++ % pool.length])
       this.lastActivity = t
     }
@@ -341,6 +352,8 @@ export class CharacterAnimator {
         const free = FREE_LEGS.has(id) ? env : env * (1 - w.walk)
         if (this.frame.over) for (const c of this.frame.over) p[c] *= 1 - env
         addPose(p, this.frame.pose, env)
+        // A boy's head is big for his arms: his raised palm goes beside it, not in front of his glasses.
+        if (id === 'highfive') p.shRz -= 0.5 * (1 - d.age) * env
         lift = this.frame.lift
         extraYaw = this.frame.yaw
         reactSquash = this.frame.squash
@@ -463,25 +476,39 @@ export class CharacterAnimator {
     const sa = Math.sin(along)
     const stepping = this.feet.some((f) => f.step >= 0)
     let worst = 0
+    const growing = !jumped && s !== this.size
+    this.size = s
 
     for (let i = 0; i < 2; i++) {
       const side = i === 0 ? 1 : -1
       const f = this.feet[i]
       const goal = this.goal[i]
       if (this.walking && grounded) {
-        gaitFoot((this.phase + (i === 0 ? 0 : 0.5)) % 1, side, this.gait, goal)
+        const phase = (this.phase + (i === 0 ? 0 : 0.5)) % 1
+        gaitFoot(phase, side, this.gait, goal)
         // the gait runs along his path, which is a little off the way his chest faces
         const gx = goal.x * ca + goal.z * sa
         const gz = -goal.x * sa + goal.z * ca
         const [wx, wz] = toWorld(gx, gz)
         const b = smooth01(this.startBlend)
+        // His stride changes as he grows, but a foot that is down stays down where it is.
+        const down = phase < this.gait.stance
+        if (b < 1 || reset) f.ox = f.oz = 0
+        else if (!down) {
+          f.ox = damp(f.ox, 0, 18, dt)
+          f.oz = damp(f.oz, 0, 18, dt)
+        } else if (growing && f.down) {
+          f.ox = f.x - wx
+          f.oz = f.z - wz
+        }
+        f.down = down
         if (b < 1 && !reset) {
           f.x += (wx - f.x) * b
           f.z += (wz - f.z) * b
           f.yaw += turn(f.yaw, facing + along + goal.yaw) * b
         } else {
-          f.x = wx
-          f.z = wz
+          f.x = wx + f.ox
+          f.z = wz + f.oz
           f.yaw = facing + along + goal.yaw
         }
         f.pitch = goal.pitch * b
@@ -689,12 +716,13 @@ export class CharacterAnimator {
    * distance keeps the top of his head where that scene expects it.
    */
   private legStretch() {
-    return 1 + ((this.stretch.leg - 1) * 0.54) / (THIGH + SHIN)
+    return legsAt(this.age) + ((this.stretch.leg - 1) * 0.54) / (THIGH + SHIN)
   }
 
   private applyStretch(breath: number) {
     const j = this.j
-    const { torso, arm } = this.stretch
+    const { torso } = this.stretch
+    const arm = this.stretch.arm * armsAt(this.age)
     const leg = this.legStretch()
     const lx = 1 / Math.sqrt(leg)
     const ax = 1 / Math.sqrt(arm)
@@ -712,18 +740,18 @@ export class CharacterAnimator {
     const tx = 1 / Math.sqrt(torso)
     j.chest.position.y = CHEST_Y + 0.18 * (torso - 1)
     // his ribs fill as he breathes in
-    j.torso.scale.set(tx * (1 + breath * 0.006), torso, tx * (1 + breath * 0.014))
+    j.torso.scale.set(tx * widthAt(this.age) * (1 + breath * 0.006), torso, tx * (1 + breath * 0.014))
     j.torso.position.y = -(torso - 1) * 0.16
   }
 
   private updateFace(dt: number, d: CharacterDriver) {
     const t = this.time
-    let id: ExpressionId = d.expression ?? 'neutral'
+    let id: ExpressionId = d.expression ?? (d.age < 0.5 ? 'smile' : 'neutral')
     if (this.exprHold && this.exprHold.until > t) id = this.exprHold.id
     const target = EXPRESSIONS[id]
     const e = this.expr
-    e.browRaise = damp(e.browRaise, target.browRaise, 14, dt)
-    e.browTilt = damp(e.browTilt, target.browTilt, 14, dt)
+    e.browRaise = damp(e.browRaise, target.browRaise + 0.01 * (1 - d.age), 14, dt)
+    e.browTilt = damp(e.browTilt, target.browTilt - 0.12 * (1 - d.age), 14, dt)
     e.lid = damp(e.lid, target.lid, 16, dt)
     e.smile = damp(e.smile, target.smile, 12, dt)
     e.mouth = target.mouth

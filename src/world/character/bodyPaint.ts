@@ -343,6 +343,5 @@ export function paintBody(o: Outfit, size: number) {
   })
   const t = new CanvasTexture(canvas)
   t.colorSpace = SRGBColorSpace
-  t.anisotropy = 4
   return t
 }

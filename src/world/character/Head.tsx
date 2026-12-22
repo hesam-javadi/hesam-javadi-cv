@@ -14,9 +14,14 @@ import { HEAD_SCALE, HEAD_Y } from './rig'
 import { HeadAccessories, Show } from './Accessories'
 import { BROW_X, BROW_Y, EYE_X, EYE_Y, HEAD_C } from './face'
 import { createFaceMaterial } from './faceMaterial'
-import { earGeometry, ellipseRingGeometry, facePatchGeometry, hairGeometry, headGeometry, lockGeometry, noseGeometry } from './headShape'
+import { growable } from './growth'
+import { childHeadGeometry, earGeometry, ellipseRingGeometry, facePatchGeometry, hairGeometry, headGeometry, lockGeometry, noseGeometry } from './headShape'
 
 const C = HEAD_C
+/** Where his nose and moustache grow from: between the eyes, and under the nose. */
+const NOSE_AT: [number, number, number] = [0, -0.02, 0.255]
+const NOSE_BACK: [number, number, number] = [0, 0.02, -0.255]
+const MOUSTACHE_Y = -0.125
 
 /** Big round frames, a little wider than tall: from the bottom of his brows to below his nose tip. */
 const LENS = { x: 0.108, y: -0.016, z: 0.284, rx: 0.074, ry: 0.064, rim: 0.0068, wrap: 0.1 }
@@ -32,6 +37,15 @@ const LOCKS: { path: [number, number][]; w: number; h: number }[] = [
   { path: [[6, 27], [17, 37], [31, 50], [44, 62], [57, 74], [70, 86]], w: 0.05, h: 0.014 },
   { path: [[36, 25], [47, 34], [59, 45], [71, 56], [84, 65], [99, 73]], w: 0.042, h: 0.012 },
   { path: [[-62, 22], [-60, 34], [-50, 50], [-34, 66], [-14, 82], [8, 97]], w: 0.042, h: 0.012 },
+]
+
+/** As a boy the same locks fall forward from his crown into a fringe over his forehead. */
+const CHILD_LOCKS: [number, number][][] = [
+  [[-18, 74], [-13, 60], [-7, 46], [0, 33], [6, 21], [11, 8]],
+  [[-50, 66], [-46, 53], [-40, 41], [-33, 30], [-26, 19], [-20, 8]],
+  [[14, 74], [19, 60], [24, 47], [29, 34], [34, 22], [38, 10]],
+  [[50, 66], [52, 55], [54, 44], [56, 34], [58, 24], [60, 14]],
+  [[-76, 58], [-73, 48], [-68, 38], [-62, 29], [-56, 20], [-50, 11]],
 ]
 
 const smooth = (t: number) => t * t * (3 - 2 * t)
@@ -92,10 +106,10 @@ function buildShapes() {
       false,
     )
   return {
-    skin: headGeometry(),
+    skin: growable(headGeometry(), childHeadGeometry()),
     ear: earGeometry(),
-    hair: hairGeometry(false, new Color(HAIR), new Color(HAIR_FADE)),
-    locks: LOCKS.map((l) => lockGeometry(l.path, l.w, l.h, 0.003)),
+    hair: growable(hairGeometry(false, new Color(HAIR), new Color(HAIR_FADE)), hairGeometry(false, undefined, undefined, true)),
+    locks: LOCKS.map((l, i) => growable(lockGeometry(l.path, l.w, l.h, 0.003), lockGeometry(CHILD_LOCKS[i], 0.062, l.h, -0.004))),
     crop: hairGeometry(true, new Color(HAIR), new Color(HAIR_FADE)),
     moustache,
     nose: noseGeometry(),
@@ -129,10 +143,10 @@ export default function Head({ outfit }: { outfit: Outfit }) {
   /** Copy the animator's eyes and brows into the face shader. */
   const syncFace = () => {
     const st = face.state
-    if (eyeL.current && pupilL.current) st.eyeL.set(eyeL.current.scale.y, pupilL.current.position.x, pupilL.current.position.y, 0)
-    if (eyeR.current && pupilR.current) st.eyeR.set(eyeR.current.scale.y, pupilR.current.position.x, pupilR.current.position.y, 0)
-    if (browL.current) st.browL.set(browL.current.position.y - BROW_Y, browL.current.rotation.z, 0, 0)
-    if (browR.current) st.browR.set(browR.current.position.y - BROW_Y, browR.current.rotation.z, 0, 0)
+    if (eyeL.current && pupilL.current) st.eyeL.set(eyeL.current.scale.y, pupilL.current.position.x, pupilL.current.position.y, eyeL.current.scale.x)
+    if (eyeR.current && pupilR.current) st.eyeR.set(eyeR.current.scale.y, pupilR.current.position.x, pupilR.current.position.y, eyeR.current.scale.x)
+    if (browL.current) st.browL.set(browL.current.position.y - BROW_Y, browL.current.rotation.z, browL.current.scale.y, browL.current.scale.z)
+    if (browR.current) st.browR.set(browR.current.position.y - BROW_Y, browR.current.rotation.z, browR.current.scale.y, 0)
   }
 
   return (
@@ -170,16 +184,22 @@ export default function Head({ outfit }: { outfit: Outfit }) {
         ))}
 
         {/* nose: long and straight, a defined tip, nostril wings */}
-        <Part color={SKIN} geometry={s.nose} smooth outline={OUTLINE.small} />
-        {[1, -1].map((side) => (
-          <mesh key={side} position={[side * 0.017, -0.104, 0.306]} rotation={[0.5, 0, side * 0.35]} scale={[1.35, 0.55, 1]}>
-            <sphereGeometry args={[0.0095, 10, 8]} />
-            <meshBasicMaterial color="#3a221b" />
-          </mesh>
-        ))}
+        <group name="nose" position={NOSE_AT}>
+          <group position={NOSE_BACK}>
+            <Part color={SKIN} geometry={s.nose} smooth outline={OUTLINE.small} />
+            {[1, -1].map((side) => (
+              <mesh key={side} position={[side * 0.017, -0.104, 0.306]} rotation={[0.5, 0, side * 0.35]} scale={[1.35, 0.55, 1]}>
+                <sphereGeometry args={[0.0095, 10, 8]} />
+                <meshBasicMaterial color="#3a221b" />
+              </mesh>
+            ))}
+          </group>
+        </group>
 
-        {/* full moustache */}
-        <Part color={BEARD_DARK} geometry={s.moustache} smooth outline={OUTLINE.small} />
+        {/* full moustache; a group of its own, so it can grow in */}
+        <group name="moustache" position={[0, MOUSTACHE_Y, 0]}>
+          <Part color={BEARD_DARK} geometry={s.moustache} position={[0, -MOUSTACHE_Y, 0]} smooth outline={OUTLINE.small} />
+        </group>
       </group>
 
       {/* ---- what the animator drives ---- */}

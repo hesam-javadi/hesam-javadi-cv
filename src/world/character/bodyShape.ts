@@ -165,6 +165,15 @@ class Builder {
   }
 }
 
+// ---------- detail ----------
+
+/**
+ * Whether the body being built is ever seen up close. Only the title screen's outfit is; in the
+ * world he is a hand's height on screen, where rings with a third fewer points look the same.
+ */
+let close = true
+const around = (near: number, far: number) => (close ? near : far)
+
 // ---------- profiles ----------
 
 /** Rows of numbers keyed by their first value, read back with smooth interpolation. */
@@ -236,7 +245,7 @@ function trunk(b: Builder, o: Outfit, y0: number) {
   const loose = o.top.fit === 'loose'
   const grow = loose ? 0.012 : 0
   const fold = loose ? 0.0075 : 0.005
-  const cols = 32
+  const cols = around(32, 22)
   const ys = [y0 + 0.004, ...range(y0, 1.5, 30)]
   const rings = ys.map((y, i) =>
     Array.from({ length: cols }, (_, j) => {
@@ -267,7 +276,7 @@ function trunk(b: Builder, o: Outfit, y0: number) {
 function openLayer(b: Builder, o: Outfit) {
   const layer = o.top.layer
   if (!layer) return
-  const cols = 30
+  const cols = around(30, 20)
   const ys = range(layer.hem, layer.sleeves ? 1.475 : 1.45, 20)
   const n = ys.length
   const ring = (y: number, close: boolean) => {
@@ -293,10 +302,11 @@ function openLayer(b: Builder, o: Outfit) {
 
 function neck(b: Builder) {
   const ys = range(1.44, 1.66, 8)
+  const cols = around(20, 12)
   b.shell(
     ys.map((y) =>
-      Array.from({ length: 20 }, (_, j) => {
-        const a = (2 * Math.PI * j) / 20
+      Array.from({ length: cols }, (_, j) => {
+        const a = (2 * Math.PI * j) / cols
         const r = 0.064 + 0.006 * (1 - ease(1.44, 1.51, y))
         return new Vector3(r * Math.sin(a), y, r * Math.cos(a) * 1.02 + 0.004)
       }),
@@ -353,7 +363,7 @@ function arm(b: Builder, s: 1 | -1, o: Outfit) {
         [0.18, 0.075, 0.081],
       ])
   const end = long ? 0.515 : 0.18
-  const cols = 18
+  const cols = around(18, 12)
   const ds = [...range(-0.052, -0.024, 4), ...range(-0.015, end, long ? 32 : 11), end - 0.006]
   const rings = ds.map((d, i) => {
     const [rx, rz] = cut(d)
@@ -383,13 +393,13 @@ function arm(b: Builder, s: 1 | -1, o: Outfit) {
     ])
     const dd = range(0.1, 0.54, 18)
     b.shell(
-      dd.map((d) => limbRing(x, REST.shoulder - d, 0.002, bare(d)[0], bare(d)[1], 16)),
+      dd.map((d) => limbRing(x, REST.shoulder - d, 0.002, bare(d)[0], bare(d)[1], around(16, 11))),
       { weights, uv: () => swatchUv('skin'), ink: 0.9 },
     )
   } else {
     // the wrist inside the cuff
     b.shell(
-      range(0.46, 0.545, 4).map((d) => limbRing(x, REST.shoulder - d, 0.002, 0.03, 0.037, 14)),
+      range(0.46, 0.545, 4).map((d) => limbRing(x, REST.shoulder - d, 0.002, 0.03, 0.037, around(14, 10))),
       { weights, uv: () => swatchUv(gloves ? 'glove' : 'skin'), ink: 0.7 },
     )
   }
@@ -406,6 +416,8 @@ function handShape(b: Builder, s: 1 | -1, swatch: Swatch) {
   const tips = B[`tips${n}`]
   const thumb = B[`thumb${n}`]
   const uv = () => swatchUv(swatch)
+  const palmCols = around(18, 12)
+  const thumbCols = around(10, 7)
   const fat = swatch === 'glove' ? 1.12 : 1
   // palm: thin across, broad front to back, fuller at the base of the thumb
   const palm = table([
@@ -418,8 +430,8 @@ function handShape(b: Builder, s: 1 | -1, swatch: Swatch) {
   b.shell(
     range(-0.012, 0.1, 9).map((d) => {
       const [rx, rz, cz] = palm(d)
-      return Array.from({ length: 18 }, (_, j) => {
-        const a = (2 * Math.PI * j) / 18
+      return Array.from({ length: palmCols }, (_, j) => {
+        const a = (2 * Math.PI * j) / palmCols
         return new Vector3(cx + rx * fat * spow(Math.sin(a), 0.85), y0 - d, cz + rz * fat * spow(Math.cos(a), 0.8))
       })
     }),
@@ -430,11 +442,11 @@ function handShape(b: Builder, s: 1 | -1, swatch: Swatch) {
     const z = 0.036 - i * 0.0245
     const r = (i === 3 ? 0.0118 : 0.0134) * fat
     const top = y0 - KNUCKLE + 0.012 - (i === 0 || i === 3 ? -0.004 : 0)
-    const ds = [0, ...range(0.01, len, 8), len + r * 0.6, len + r * 0.95]
+    const ds = [0, ...range(0.01, len, around(8, 5)), len + r * 0.6, len + r * 0.95]
     b.shell(
       ds.map((d, q) => {
         const rr = q === ds.length - 1 ? r * 0.35 : q === ds.length - 2 ? r * 0.78 : r * (1 - 0.14 * (d / len))
-        return limbRing(cx, top - d, z * (1 - 0.06 * (d / len)), rr * 1.02, rr, 9)
+        return limbRing(cx, top - d, z * (1 - 0.06 * (d / len)), rr * 1.02, rr, around(9, 6))
       }),
       {
         weights: (p) => {
@@ -458,8 +470,8 @@ function handShape(b: Builder, s: 1 | -1, swatch: Swatch) {
   const rs = [0.015, 0.0185, 0.0165, 0.0142, 0.0138, 0.0105, 0.005]
   b.shell(
     ds.map((d, i) =>
-      Array.from({ length: 10 }, (_, j) => {
-        const a = (2 * Math.PI * j) / 10
+      Array.from({ length: thumbCols }, (_, j) => {
+        const a = (2 * Math.PI * j) / thumbCols
         return root.clone().addScaledVector(dir, d).addScaledVector(side, rs[i] * fat * Math.cos(a)).addScaledVector(other, rs[i] * fat * Math.sin(a))
       }),
     ),
@@ -499,7 +511,7 @@ function trouserLeg(b: Builder, s: 1 | -1, o: Outfit) {
     [0.8, 0.0865, 0.102, -0.004],
     [0.88, 0.088, 0.104, -0.006],
   ])
-  const cols = 26
+  const cols = around(26, 20)
   const shift = 0.3
   const over = 0.45
   const hem = o.bottom.hem ?? 0.076
@@ -576,7 +588,8 @@ function shoe(b: Builder, s: 1 | -1, o: Outfit) {
     return [w * Math.pow(Math.max(0, 1 - Math.pow(end, 2.3)), 1 / 2.3), lean, h]
   }
   const zs = [-0.0925, -0.091, -0.087, ...range(-0.08, 0.19, 14), 0.198, 0.205, 0.2095, 0.2118]
-  const cols = 20
+  const cols = around(20, 14)
+  const soleCols = around(16, 12)
   const sole = boot ? 0.04 : 0.034
   b.shell(
     zs.map((z) => {
@@ -601,8 +614,8 @@ function shoe(b: Builder, s: 1 | -1, o: Outfit) {
       const over = i < 3 ? -0.0065 : i > zs.length - 5 ? 0.0065 : 0
       const spring = 0.012 * ease(0.13, 0.215, z)
       const c = cx - s * lean
-      return Array.from({ length: 16 }, (_, j) => {
-        const a = -Math.PI + (2 * Math.PI * j) / 16
+      return Array.from({ length: soleCols }, (_, j) => {
+        const a = -Math.PI + (2 * Math.PI * j) / soleCols
         const y = sole / 2 + (sole / 2) * spow(Math.cos(a), 0.45) + spring
         return new Vector3(c + (w + end) * spow(Math.sin(a), 0.45), y, z + over)
       })
@@ -637,6 +650,7 @@ function hood(b: Builder) {
 }
 
 export function buildBody(o: Outfit) {
+  close = o.id === 'classic'
   const b = new Builder()
   neck(b)
   trunk(b, o, o.top.hem ?? 0.885)
