@@ -8,17 +8,15 @@
 import { useMemo, useRef } from 'react'
 import { QuadraticBezierLine } from '@react-three/drei'
 import { Vector3, type Group, type Mesh } from 'three'
-import { zones } from '../conductor/timeline'
-import { driver } from '../character/driver'
-import { OUTLINE } from '../character/toon'
-import Ground from './Ground'
-import { Block, Coin, Float, Label, Part, clamp01, smooth } from './kit'
-import { PaymentCard } from '../transitions/props/CardSwipeProps'
-import { useZoneFrame } from './slot'
+import { zones } from '../../conductor/timeline'
+import { driver } from '../../character/driver'
+import { OUTLINE } from '../../character/toon'
+import Ground from '../Ground'
+import { Block, Coin, Float, Label, Part, clamp01, smooth } from '../kit'
+import { PaymentCard } from './PaymentCard'
+import { useZoneFrame } from '../slot'
+import { GOLD, MINT, NAVY } from './palette'
 
-const NAVY = '#15324f'
-const MINT = '#3fd0a6'
-const GOLD = '#f2c14e'
 const ORIGIN = zones.pasargad.origin
 
 interface StepSpec {

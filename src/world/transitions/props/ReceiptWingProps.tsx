@@ -6,9 +6,7 @@ import { WingRig } from '../../fx/Wing'
 import { Block, Label, Part, clamp01, progressOf, range, smooth } from '../../zones/kit'
 import { RECEIPT_WING } from '../layout'
 import { useZoneFrame } from '../../zones/slot'
-
-const NAVY = '#15324f'
-const MINT = '#3fd0a6'
+import { MINT, NAVY } from '../../zones/pasargad/palette'
 
 function Kiosk() {
   return (
