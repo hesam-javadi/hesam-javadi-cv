@@ -136,9 +136,7 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     origin: [24, 0],
     path: [
       { x: 0, y: 0 },
-      { x: 2, y: 0 },
-      // Slower while the shop can be changed.
-      { x: 5.2, y: 0, pace: 2.1 },
+      { x: 5.2, y: 0 },
       // Onto the three keys, one per merchant check.
       { x: 6.6, y: 0.99, jump: 0.6 },
       { x: 10.6, y: 0.99 },

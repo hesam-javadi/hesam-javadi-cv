@@ -38,8 +38,8 @@ const COINS: [number, number][] = [
 function useActions() {
   useEffect(() => {
     const remove = [
-      // From where the resume card no longer covers the terminal and its name.
-      registerAction({ id: 'pasargad-shop', zone: 'pasargad', x: 3.6, reach: 1.6, label: LABELS.changeShop, run: nextShop }),
+      // From his first steps to the end of the pavement.
+      registerAction({ id: 'pasargad-shop', zone: 'pasargad', x: 2.8, reach: 2.4, label: LABELS.changeShop, run: nextShop }),
       registerAction({ id: 'pasargad-pay', zone: 'pasargad', x: PAY_X, reach: PAY_REACH, label: LABELS.pay, enabled: canPay, run: pay }),
     ]
     return () => remove.forEach((off) => off())
