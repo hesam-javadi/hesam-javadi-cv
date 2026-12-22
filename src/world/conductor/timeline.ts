@@ -371,10 +371,10 @@ export const FINISH = 0.82
 
 /** Areas where the usual landing spot is taken: a coin beside him, or the middle of a hop. */
 const LANDING: Partial<Record<ZoneId, number>> = {
-  about: 0.1,
+  about: 0.06,
   kasbotech: 0.1,
   skills: 0.1,
-  education: 0.1,
+  education: 0.08,
   // The last stop is about arriving: he lands by the finish flag.
   contact: FINISH + 0.03,
 }

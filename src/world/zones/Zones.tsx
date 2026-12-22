@@ -2,6 +2,7 @@ import { Suspense, memo, startTransition, useEffect, useState, useSyncExternalSt
 import { useFrame } from '@react-three/fiber'
 import type { Group, Object3D } from 'three'
 import { setAllBuilt } from '../coins'
+import { Label } from './kit'
 import { SlotContext, type SlotState } from './slot'
 import { near } from './presence'
 import { conductor, onFrame } from '../conductor/conductor'
@@ -155,6 +156,12 @@ export default function Zones() {
 
   return (
     <>
+      {/* About has no monospaced label, so its font is fetched here, ahead of the areas that do. */}
+      <Suspense fallback={null}>
+        <Label mono visible={false}>
+          0
+        </Label>
+      </Suspense>
       {buildable
         .filter((id) => built.has(id))
         .map((id) => (
