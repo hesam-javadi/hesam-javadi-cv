@@ -3,7 +3,7 @@ import type { Group } from 'three'
 import { driver } from '../../character/driver'
 import { OUTLINE } from '../../character/toon'
 import { WingRig } from '../../fx/Wing'
-import { Part, clamp01, progressOf, range, smooth } from '../../zones/kit'
+import { Part, progressOf, range, smooth } from '../../zones/kit'
 import { GLIDE_DRAPE } from '../layout'
 import { useZoneFrame } from '../../zones/slot'
 
@@ -39,15 +39,15 @@ function Drape() {
     const t = progressOf('glideDrape')
     const fall = smooth(range(t, 0.7, GLIDE_DRAPE.coverStart + 0.02))
     const lift = smooth(range(t, GLIDE_DRAPE.coverEnd - 0.02, 1))
-    g.visible = t > 0.7 && lift < 1
+    // It opens out of the folding wing above him, and shrinks to nothing as it slides off.
+    const size = smooth(range(t, 0.7, 0.74)) * (1 - lift)
+    g.visible = size > 0.02
     if (!g.visible) return
-    const s = driver.scale
-    g.position.set(driver.position.x - lift * 1.4, driver.position.y + (2.6 - fall * 2.6 + lift * 0.6) * s, driver.position.z - lift * 0.8)
+    const s = driver.scale * size
+    g.position.set(driver.position.x - lift * 1.4, driver.position.y + (2.6 - fall * 2.6 + lift * 0.6) * driver.scale, driver.position.z - lift * 0.8)
     const wobble = t > GLIDE_DRAPE.coverStart && t < GLIDE_DRAPE.coverEnd ? Math.sin(state.clock.elapsedTime * 16) * 0.08 : 0
     g.scale.set(s * (1 + wobble), s * (1 - wobble * 0.6), s)
     g.rotation.z = lift * -0.9
-    const mat = clamp01(1 - lift * 1.4)
-    g.children.forEach((c) => (c.visible = mat > 0.02))
   })
   return (
     <group ref={ref} visible={false}>
