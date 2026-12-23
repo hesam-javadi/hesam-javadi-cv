@@ -19,7 +19,7 @@ I am a software developer specializing in backend development and have four year
 * Build backend services for MMS (Merchant Management System), the platform that registers and manages merchants, shops and payment terminals.  
 * Implement multi-step registration and change-request workflows (IBANs, shop details, terminal activation) with status tracking and retries.  
 * Integrate MMS with Shaparak and the payment switch to register merchants and track their approval status.  
-* Connect identity and address checks (Shahkar, Sayah, postal code) to the merchant onboarding flow.
+* Connect identity and address checks (Shahkar, postal code) to the merchant onboarding flow.
 
 **2- Bonyan Pishtazan Parbaz, Tehran, IR**
 
