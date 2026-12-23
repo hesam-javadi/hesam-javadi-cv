@@ -172,7 +172,11 @@ function GraduationCap({ year }: { year: string }) {
     // It hops up with him as he leaves, so he never goes through it.
     const lift = x > homeX - 1 ? Math.max(0, driver.position.y - ORIGIN[1]) : 0
     // The degree stays with the school: on the flight the cap shrinks away.
-    g.scale.setScalar(Math.max(0.001, 1 - smooth(range(progressOf('paperPlane'), 0.3, 0.5))))
+    const size = 1 - smooth(range(progressOf('paperPlane'), 0.3, 0.5))
+    // Hidden once gone: its ink keeps its width at any size and would stay as a dot.
+    g.visible = size > 0.02
+    if (!g.visible) return
+    g.scale.setScalar(size)
     g.position.y = CAP_Y + lift + Math.sin(state.clock.elapsedTime * 1.6) * 0.06
     g.rotation.y = Math.sin(state.clock.elapsedTime * 0.8) * 0.4
   })

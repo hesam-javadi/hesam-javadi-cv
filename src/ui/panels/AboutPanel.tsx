@@ -12,7 +12,11 @@ const TAIL = 18 // tail height below the bubble box
 const TAIL_INSET = 40 // horizontal distance from the bubble edge to the tail tip
 const CARD_GAP = 12 // breathing room kept between the bubble and the player card
 const FACE = 40 // half the width of his face on screen
+const SLIDE = 28 // it is fully aside once it lacks this much room above his head
 const HEAD_CLEAR = 56 // when there is no room above his head, the bubble moves this far aside
+
+/** The longest the bubble waits, on arrival, for room behind him. */
+const SETTLE_MS = 700
 
 type Side = 'left' | 'right'
 interface Rect {
@@ -61,15 +65,25 @@ export default function AboutPanel() {
     let lastSide = ''
     const set = cssVars(el)
     const zone = el.closest<HTMLElement>('[data-visible]')
+    let arrived = NaN
+    let lastTime = 0
+    let aside = 0
     const stop = onFrame(() => {
       // Nothing to place while the About panel is away.
-      if (zone && zone.dataset.visible !== 'true') return
+      if (zone && zone.dataset.visible !== 'true') {
+        arrived = NaN
+        return
+      }
+      const now = performance.now()
+      const fresh = Number.isNaN(arrived)
+      if (fresh) arrived = now
       const tracking = screenHead.visible ? 'true' : 'false'
       if (tracking !== lastTracking) {
         el.dataset.tracking = tracking
         lastTracking = tracking
       }
       if (!screenHead.visible) {
+        el.style.visibility = ''
         // Not tracking yet (the 3D scene is still loading): rest beside the player card, not on it.
         const below = card.y + card.h + CARD_GAP + size.h <= window.innerHeight - MARGIN
         set('--bx', `${below ? card.x : card.x + card.w + CARD_GAP}px`)
@@ -83,11 +97,19 @@ export default function AboutPanel() {
       const tipY = y - OFFSET
       const top = Math.min(Math.max(tipY - TAIL - size.h, MIN_TOP), Math.max(MIN_TOP, vh - size.h - MARGIN))
       // Short screens: the bubble cannot fit above him, so it sits beside his face instead of on it.
-      const blocked = top + size.h > tipY - TAIL
-      const leftFor = (s: Side) => {
+      // It slides aside as the room runs out, 0 to 1, and takes a moment over it, so a hop never makes it jump.
+      const wanted = Math.min(Math.max((top + size.h - (tipY - TAIL)) / SLIDE, 0), 1)
+      const dt = Math.min((now - lastTime) / 1000, 0.1)
+      lastTime = now
+      aside += (wanted - aside) * (fresh ? 1 : 1 - Math.exp(-14 * dt))
+      const leftFor = (s: Side, slid: number) => {
         const tip = s === 'right' ? x + OFFSET : x - OFFSET
         let left = s === 'right' ? tip - TAIL_INSET : tip + TAIL_INSET - size.w
-        if (blocked) left = s === 'right' ? Math.max(left, x + HEAD_CLEAR) : Math.min(left, x - HEAD_CLEAR - size.w)
+        left += ((s === 'right' ? x + HEAD_CLEAR : x - HEAD_CLEAR - size.w) - left) * slid
+        // Above his head it may slide along: beside the player card, its tail still on him, it need
+        // not change sides while the view catches up with him.
+        const beside = card.x + card.w + CARD_GAP
+        if (s === 'left' && slid < 1 && top < card.y + card.h + CARD_GAP && x > beside + TAIL_INSET) left = Math.max(left, beside)
         return Math.min(Math.max(left, MARGIN), Math.max(MARGIN, vw - size.w - MARGIN))
       }
       // Overlap area with the player card; on medium screens the bubble would otherwise
@@ -102,16 +124,13 @@ export default function AboutPanel() {
       }
 
       // Behind him, like every card, so the way ahead stays open.
-      let side: Side = 'left'
-      let left = leftFor(side)
-      const clash = overlap(left)
-      if (clash > 0) {
-        const alt = leftFor('right')
-        if (overlap(alt) < clash) {
-          side = 'right'
-          left = alt
-        }
-      }
+      // Chosen by where it is going, not by where the slide has got to, so it never flickers across.
+      const clash = overlap(leftFor('left', wanted))
+      const side: Side = clash > 0 && overlap(leftFor('right', wanted)) < clash ? 'right' : 'left'
+      const left = leftFor(side, aside)
+      // Walking back in, the view is still catching up with him: wait for his place, not in his way.
+      const waiting = side === 'right' && now - arrived < SETTLE_MS
+      el.style.visibility = waiting ? 'hidden' : ''
       if (side !== lastSide) {
         el.dataset.side = side
         lastSide = side
@@ -143,7 +162,7 @@ export default function AboutPanel() {
 
   return (
     <article className={s.root} aria-labelledby="about-title">
-      <div ref={bubbleRef} className={s.bubble} data-tracking="false" data-side="right">
+      <div ref={bubbleRef} className={s.bubble} data-tracking="false" data-side="left">
         <h2 id="about-title" className={s.srOnly}>
           About {resume.firstName}
         </h2>
