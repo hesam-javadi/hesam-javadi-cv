@@ -42,14 +42,17 @@ export interface PathNode {
 export interface CameraFraming {
   /** World height visible at the character's depth. Character is ~2.1 units tall. */
   view: number
-  /** Where the focus point sits on screen, in NDC (-1..1). */
-  ndcX: number
+  /** Height of the focus point on screen, in NDC (-1..1). */
   ndcY: number
+  /** Fixed place across the screen, in NDC. Without it he stands just clear of the card. */
+  ndcX?: number
   /** How far ahead (world units) the camera leads in the walking direction. */
   lookAhead: number
   fov: number
   /** Small downward tilt in radians, gives the platformer its slightly elevated feel. */
   tilt: number
+  /** The focus goes no further right than this x, in the area's own units. */
+  holdAt?: number
   /** Portrait screens (panel docked at the bottom): zoom factor on `view` and focus height. */
   portrait?: { zoom?: number; ndcY?: number }
 }
@@ -63,7 +66,7 @@ export interface ZoneSpec {
   origin: [number, number]
   path: PathNode[]
   length: number
-  /** Local progress window in which the zone's DOM panel is shown. */
+  /** Local progress window around the panel: its arrival sound plays at either edge. */
   panel: [number, number]
   camera: CameraFraming
   /** Background gradient, top to bottom. */
@@ -89,7 +92,7 @@ export interface TransitionSpec {
 /** Local x of the skills zone's "?" blocks. */
 export const SKILL_BLOCKS = [4, 8, 12, 16, 20]
 
-const gameCamera: CameraFraming = { view: 5.6, ndcX: 0.12, ndcY: -0.42, lookAhead: 0.5, fov: 30, tilt: 0.06 }
+const gameCamera: CameraFraming = { view: 5.6, ndcY: -0.42, lookAhead: 0.5, fov: 30, tilt: 0.06 }
 
 export const zones: Record<ZoneId, ZoneSpec> = {
   hero: {
@@ -101,7 +104,7 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     path: [{ x: 0, y: 0 }],
     length: 0.12,
     panel: [0, 1],
-    camera: { view: 3.6, ndcX: 0.42, ndcY: -0.05, lookAhead: 0, fov: 30, tilt: 0 },
+    camera: { view: 3.6, ndcY: -0.05, lookAhead: 0, fov: 30, tilt: 0 },
     sky: ['#f7f8fa', '#eef3fa'],
   },
   about: {
@@ -121,7 +124,7 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     ],
     length: 2.6,
     panel: [0.08, 0.92],
-    camera: { ...gameCamera, ndcX: 0.3 },
+    camera: gameCamera,
     sky: ['#f7f8fa', '#e4edf8'],
   },
   pasargad: {
@@ -133,20 +136,29 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     origin: [24, 0],
     path: [
       { x: 0, y: 0 },
-      { x: 5, y: 0 },
-      { x: 6.4, y: 1.1, jump: 0.7 },
-      { x: 9.6, y: 1.1 },
-      { x: 11.2, y: 0, jump: 0.5 },
-      { x: 16, y: 0 },
-      { x: 17.6, y: 1.4, jump: 0.8 },
-      { x: 21, y: 1.4 },
-      { x: 22.6, y: 0, jump: 0.5 },
+      { x: 5.2, y: 0 },
+      // Onto the three keys, one per merchant check.
+      { x: 6.6, y: 0.99, jump: 0.6 },
+      { x: 10.6, y: 0.99 },
+      { x: 11.8, y: 0, jump: 0.45 },
+      { x: 12.2, y: 0 },
+      // Slower past Shaparak: the first try, the retry and the approval need time to be seen.
+      { x: 14.8, y: 0, pace: 1.5 },
+      { x: 16.2, y: 0 },
+      // Onto the shop's raised pavement.
+      { x: 17.7, y: 0.5, jump: 0.55 },
+      { x: 22.2, y: 0.5 },
+      // And past the counter, so the first payment can be seen, then the Pay button caught.
+      { x: 22.55, y: 0.5, pace: 1.2 },
+      { x: 23.9, y: 0.5, pace: 0.9 },
+      { x: 25.1, y: 0, jump: 0.35 },
       { x: 26, y: 0 },
     ],
     length: 3.4,
     panel: [0.06, 0.94],
-    camera: { ...gameCamera, ndcX: -0.2 },
-    sky: ['#eaf6f3', '#d9ebf2'],
+    // Portrait: a little further back and lower, so the signs clear the top buttons.
+    camera: { ...gameCamera, portrait: { zoom: 1.6, ndcY: 0.2 } },
+    sky: ['#a9cdea', '#ffe6cc'],
   },
   parbaz: {
     id: 'parbaz',
@@ -165,13 +177,13 @@ export const zones: Record<ZoneId, ZoneSpec> = {
       { x: 13, y: 3.2, climb: true, pace: 0.9 },
       { x: 15, y: 3.2 },
       { x: 19.4, y: 0.6, glide: true, pace: 2.2 },
-      { x: 26, y: 0 },
+      { x: 22.5, y: 0.32 },
     ],
     airPose: 'glide',
     wing: true,
-    length: 3.4,
+    length: 2.94,
     panel: [0.06, 0.94],
-    camera: { ...gameCamera, ndcX: 0.45 },
+    camera: gameCamera,
     sky: ['#cfe7fb', '#f3f8fd'],
   },
   kasbotech: {
@@ -180,7 +192,7 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     hud: 'Kasbotech',
     year: '2023',
     outfit: 'trader',
-    origin: [102, 0],
+    origin: [98.5, 0],
     path: [
       { x: 0, y: 0.8 },
       { x: 3, y: 0.8 },
@@ -199,7 +211,7 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     ],
     length: 3.4,
     panel: [0.06, 0.94],
-    camera: { ...gameCamera, ndcX: -0.2 },
+    camera: gameCamera,
     sky: ['#eef1f5', '#e2e7ee'],
   },
   rahkar: {
@@ -208,7 +220,7 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     hud: 'Rahkar',
     year: '2021',
     outfit: 'warehouse',
-    origin: [136, -14],
+    origin: [132.5, -14],
     path: [
       { x: 0, y: 0 },
       { x: 5.6, y: 0 },
@@ -223,7 +235,7 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     ],
     length: 3.2,
     panel: [0.06, 0.94],
-    camera: { ...gameCamera, ndcX: 0.45 },
+    camera: gameCamera,
     sky: ['#f6efe4', '#efe3d0'],
   },
   skills: {
@@ -231,7 +243,7 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     label: 'Skills',
     hud: 'Skills',
     outfit: 'hoodie',
-    origin: [168, -30],
+    origin: [164.5, -30],
     // A hop under each "?" block (one per skill category).
     path: [
       { x: 0, y: 0 },
@@ -245,7 +257,7 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     length: 3.4,
     panel: [0.04, 0.96],
     // Portrait: pull back and sit him low so the "?" blocks above clear the HUD.
-    camera: { ...gameCamera, ndcX: -0.2, portrait: { zoom: 1.7, ndcY: 0.22 } },
+    camera: { ...gameCamera, portrait: { zoom: 1.7, ndcY: 0.22 } },
     sky: ['#121826', '#1b2333'],
   },
   education: {
@@ -254,7 +266,7 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     hud: 'Education',
     year: '2019',
     outfit: 'student',
-    origin: [204, -30],
+    origin: [200.5, -30],
     path: [
       { x: 0, y: 0 },
       { x: 4.4, y: 0 },
@@ -263,11 +275,11 @@ export const zones: Record<ZoneId, ZoneSpec> = {
       { x: 8, y: 2.1, jump: 0.5 },
       { x: 11, y: 2.1 },
       { x: 12.6, y: 0, jump: 0.5 },
-      { x: 22, y: 0 },
+      { x: 17.6, y: 0 },
     ],
-    length: 2.8,
+    length: 2.24,
     panel: [0.06, 0.94],
-    camera: { ...gameCamera, ndcX: -0.2 },
+    camera: gameCamera,
     sky: ['#fbfbf7', '#eef0f6'],
   },
   contact: {
@@ -275,15 +287,16 @@ export const zones: Record<ZoneId, ZoneSpec> = {
     label: 'Contact',
     hud: 'Contact',
     outfit: 'classic',
-    origin: [262, 12],
+    origin: [254.1, 12],
     path: [
       { x: 0, y: 0 },
-      { x: 10, y: 0 },
+      { x: 9.3, y: 0 },
     ],
-    length: 2.2,
+    length: 2.05,
     panel: [0.12, 1],
     // Portrait: the closing card is taller than the other panels, so he stands a little higher.
-    camera: { ...gameCamera, view: 5.0, ndcX: 0.45, portrait: { ndcY: 0.4 } },
+    // The view stops by the flag while he takes his last steps, so the card never slides over it.
+    camera: { ...gameCamera, view: 5.0, holdAt: 8.7, ndcX: 0.45, portrait: { ndcY: 0.4 } },
     sky: ['#ffcfa8', '#f6a6b2'],
     restPose: 'celebrate',
   },
@@ -352,13 +365,26 @@ export function zoneSegment(id: ZoneId) {
   return segments.find((s) => s.kind === 'zone' && s.zone.id === id) as Extract<Segment, { kind: 'zone' }>
 }
 
+/** Local progress through the last area where the finish flag stands. */
+export const FINISH = 0.82
+
+/** Areas where the usual landing spot is taken: a coin beside him, or the middle of a hop. */
+const LANDING: Partial<Record<ZoneId, number>> = {
+  about: 0.06,
+  kasbotech: 0.1,
+  skills: 0.1,
+  education: 0.08,
+  // The last stop is about arriving: he lands by the finish flag.
+  contact: FINISH + 0.03,
+}
+
 /**
- * Where the opening and the section links land: a little way into each zone, so its panel
- * has already started revealing its first lines when he arrives.
+ * Where the opening and the section links land: a little way into each zone.
  */
 export const checkpoints = zoneOrder.map((id) => {
   const seg = zoneSegment(id)
-  return id === 'hero' ? 0 : seg.start + Math.max(seg.zone.panel[0] + 0.02, 0.16) * (seg.end - seg.start)
+  if (id === 'hero') return 0
+  return seg.start + (LANDING[id] ?? 0.16) * (seg.end - seg.start)
 })
 
 /** The zone the reader is "in" for HUD purposes; a transition counts as its destination once past halfway. */
@@ -375,6 +401,8 @@ export interface PathSample {
   y: number
   /** 0..1 inside a jump arc, -1 when walking on the ground. */
   arc: number
+  /** Which leg of the path he is airborne on (jump, climb or glide), -1 on the ground. */
+  air: number
   /** 0..1 inside a glide segment, -1 otherwise. */
   glide: number
   /** Arc progress of the landing used for squash, 0 when not landing. */
@@ -398,7 +426,7 @@ export function samplePath(zone: ZoneSpec, p: number): PathSample {
   const x = Math.min(Math.max(p, 0), 1) * width
   if (path.length === 1) {
     const y = oy + path[0].y
-    return { x: ox + x, y, arc: -1, glide: -1, landing: 0, ground: y, frame: y }
+    return { x: ox + x, y, arc: -1, air: -1, glide: -1, landing: 0, ground: y, frame: y }
   }
   for (let i = 1; i < path.length; i++) {
     const a = path[i - 1]
@@ -410,7 +438,7 @@ export function samplePath(zone: ZoneSpec, p: number): PathSample {
         const y = a.y + (b.y - a.y) * s + 4 * lift * s * (1 - s)
         const landing = s > 0.88 ? (s - 0.88) / 0.12 : 0
         const frame = oy + a.y + (b.y - a.y) * s * s * (3 - 2 * s)
-        return { x: ox + x, y: oy + y, arc: s, glide: -1, landing, ground: oy + Math.max(a.y, b.y), frame }
+        return { x: ox + x, y: oy + y, arc: s, air: i, glide: -1, landing, ground: oy + Math.max(a.y, b.y), frame }
       }
       if (b.climb) {
         // Rising in a thermal: an eased climb to a little above the cloud, then settling onto it.
@@ -421,24 +449,33 @@ export function samplePath(zone: ZoneSpec, p: number): PathSample {
         const y = a.y + (b.y + over - a.y) * e - over * settle * settle * (3 - 2 * settle)
         const landing = s > 0.92 ? (s - 0.92) / 0.08 : 0
         const frame = oy + a.y + (b.y - a.y) * e
-        return { x: ox + x, y: oy + y, arc: s, glide: -1, landing, ground: oy + Math.max(a.y, b.y), frame }
+        return { x: ox + x, y: oy + y, arc: s, air: i, glide: -1, landing, ground: oy + Math.max(a.y, b.y), frame }
       }
       if (b.glide) {
         // Gentle S-curve descent, flaring just before touchdown.
         const e = s < 0.85 ? s * 0.92 : 0.782 + (s - 0.85) / 0.15 * 0.218
         const y = a.y + (b.y - a.y) * e
         const landing = s > 0.94 ? (s - 0.94) / 0.06 : 0
-        return { x: ox + x, y: oy + y, arc: -1, glide: s, landing, ground: oy + b.y, frame: oy + y }
+        return { x: ox + x, y: oy + y, arc: -1, air: i, glide: s, landing, ground: oy + b.y, frame: oy + y }
       }
       // Just landed: a short squash window after the arc ends.
       const prevWasJump = !b.jump && (!!a.jump || !!a.glide || !!a.climb)
       const afterLanding = prevWasJump && x - a.x < 0.5 ? 1 - (x - a.x) / 0.5 : 0
       const y = a.y + (b.y - a.y) * s
-      return { x: ox + x, y: oy + y, arc: -1, glide: -1, landing: afterLanding, ground: oy + y, frame: oy + y }
+      return { x: ox + x, y: oy + y, arc: -1, air: -1, glide: -1, landing: afterLanding, ground: oy + y, frame: oy + y }
     }
   }
   const last = path[path.length - 1]
-  return { x: ox + last.x, y: oy + last.y, arc: -1, glide: -1, landing: 0, ground: oy + last.y, frame: oy + last.y }
+  return { x: ox + last.x, y: oy + last.y, arc: -1, air: -1, glide: -1, landing: 0, ground: oy + last.y, frame: oy + last.y }
+}
+
+/** Highest point of an airborne leg (`PathSample.air`), in world units. */
+export function airPeak(zone: ZoneSpec, leg: number) {
+  const a = zone.path[leg - 1]
+  const b = zone.path[leg]
+  let peak = -Infinity
+  for (let k = 0; k <= 16; k++) peak = Math.max(peak, samplePath(zone, (a.x + ((b.x - a.x) * k) / 16) / zoneWidth(zone)).y)
+  return peak
 }
 
 /** Horizontal speed (world units per second) the path asks for at local progress p, if it sets one. */

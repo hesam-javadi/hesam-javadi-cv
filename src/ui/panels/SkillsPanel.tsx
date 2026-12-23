@@ -11,7 +11,7 @@ const legend: { rarity: Rarity; label: string }[] = [
   { rarity: 'legendary', label: 'Legendary' },
   { rarity: 'epic', label: 'Epic' },
   { rarity: 'rare', label: 'Rare' },
-  { rarity: 'common', label: 'Common' },
+  { rarity: 'common', label: 'Handy' },
 ]
 
 // Spread the "collected" moment of every slot across the zone, in data order.
@@ -42,7 +42,7 @@ export default function SkillsPanel() {
                   <li key={skill.name} className={s.slot} data-rarity={rarity} style={style}>
                     <span className={s.item}>
                       <span className={s.name}>{skill.name}</span>
-                      <span className={s.srOnly}> ({rarity})</span>
+                      <span className={s.srOnly}> ({legend.find((l) => l.rarity === rarity)?.label.toLowerCase()})</span>
                     </span>
                   </li>
                 )
@@ -54,7 +54,7 @@ export default function SkillsPanel() {
 
       <footer className={s.legend}>
         <p className={s.srOnly}>
-          Frame color shows how deep my experience is: legendary, epic, rare or common.
+          Frame color shows how deep my experience is: legendary, epic, rare or handy.
         </p>
         <ul className={s.legendList} aria-hidden="true">
           {legend.map((l) => (

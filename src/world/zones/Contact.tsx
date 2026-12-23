@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import { Color, Plane, Raycaster, Vector2, Vector3, type Group, type InstancedMesh, Matrix4 } from 'three'
 import { zones } from '../conductor/timeline'
-import { onWorldEvent } from '../conductor/conductor'
+import { emit, onWorldEvent } from '../events'
 import { OUTLINE } from '../character/toon'
 import { world } from '../state'
 import { Block, Part } from './kit'
@@ -211,6 +211,7 @@ interface Burst {
 function Fireworks() {
   const ref = useRef<InstancedMesh>(null)
   const bursts = useRef<Burst[]>([])
+  const lastAuto = useRef(0)
   const camera = useThree((s) => s.camera)
   const clock = useThree((s) => s.clock)
   const palette = useMemo(() => ['#ffd38a', '#ff8fa3', '#9ad8ff', '#c9a7ff', '#ffffff'].map((c) => new Color(c)), [])
@@ -228,32 +229,47 @@ function Fireworks() {
     const plane = new Plane(new Vector3(0, 0, 1), 6)
     const hit = new Vector3()
     return onWorldEvent((e) => {
+      if (e.type === 'finish') {
+        // A volley for reaching the flag, low enough to clear the top bar.
+        for (let i = 0; i < 5; i++) {
+          bursts.current.push({
+            origin: new Vector3(ORIGIN[0] + 4.6 + ((i * 3) % 5) * 1.5, ORIGIN[1] + 3.5 + (i % 3) * 0.6, -5),
+            start: clock.elapsedTime + i * 0.22,
+            color: palette[i % palette.length],
+          })
+        }
+        while (bursts.current.length > 6) bursts.current.shift()
+        emit({ type: 'firework', auto: true })
+        lastAuto.current = clock.elapsedTime + 1.5
+        return
+      }
       if (e.type !== 'pointer-click' || world.zoneId !== 'contact') return
       ray.setFromCamera(new Vector2((e.x / window.innerWidth) * 2 - 1, -(e.y / window.innerHeight) * 2 + 1), camera)
       if (!ray.ray.intersectPlane(plane, hit)) return
       bursts.current.push({ origin: hit.clone(), start: clock.elapsedTime, color: palette[bursts.current.length % palette.length] })
+      emit({ type: 'firework', auto: false })
       if (bursts.current.length > 6) bursts.current.shift()
     })
   }, [camera, clock, palette])
-  const lastAuto = useRef(0)
   useZoneFrame((state) => {
     const mesh = ref.current
     if (!mesh) return
     const now = state.clock.elapsedTime
-    if (world.zoneId === 'contact' && world.local > 0.55 && now - lastAuto.current > 2.4) {
+    if (world.zoneId === 'contact' && world.local > 0.7 && now - lastAuto.current > 2.4) {
       lastAuto.current = now
       const i = Math.floor(now) % 3
       bursts.current.push({
-        origin: new Vector3(ORIGIN[0] + 2 + i * 3.2, ORIGIN[1] + 5 + (i % 2) * 1.2, -6),
+        origin: new Vector3(ORIGIN[0] + 4.5 + i * 3, ORIGIN[1] + 3.6 + (i % 2) * 0.9, -6),
         start: now,
         color: palette[(i + 1) % palette.length],
       })
+      emit({ type: 'firework', auto: true })
       if (bursts.current.length > 6) bursts.current.shift()
     }
     let n = 0
     for (const b of bursts.current) {
       const age = now - b.start
-      if (age > 1.6) continue
+      if (age < 0 || age > 1.6) continue
       const spread = 1 - Math.pow(1 - Math.min(age / 0.9, 1), 3)
       const size = Math.max(0.001, (1 - age / 1.6) * 0.12)
       for (const d of dirs) {

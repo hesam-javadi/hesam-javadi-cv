@@ -5,13 +5,18 @@
   pointer-events: none;
 }
 
+/* Takes focus from the Start button, so Tab carries on from here. Never a target itself. */
 .zone {
   position: relative;
+  outline: none;
 }
 
 /* Each zone's panel is a fixed overlay that holds still for the whole zone. The
    conductor shows and hides it through data-visible; each panel module owns its own motion. */
 .sticky {
+  /* Every card stands on the left, behind him, so the way ahead stays open. Keep the width in
+     step with CARD_ROOM in director.ts. */
+  --card: 440px;
   position: fixed;
   inset: 0;
   display: grid;
@@ -27,7 +32,21 @@
   pointer-events: none;
 }
 
-@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+/* Large monitors: the cards grow with the world. About's speech bubble follows his head in screen
+   pixels, so it only gets larger type. Keep in step with panelScale in layout.ts. */
+@media (min-width: 1900px) and (min-height: 1000px) {
+  .sticky:not([data-zone='about']) > * {
+    zoom: 1.2;
+  }
+}
+
+@media (min-width: 2400px) and (min-height: 1250px) {
+  .sticky:not([data-zone='about']) > * {
+    zoom: 1.45;
+  }
+}
+
+@media (max-width: 760px), (max-aspect-ratio: 9/10), (max-height: 480px) and (orientation: landscape) {
   .sticky {
     /* The tallest a bottom-sheet panel may grow. */
     --sheet: 46svh;
@@ -39,5 +58,31 @@
   /* A job's name tag sits on top of its panel; together they take the usual sheet height. */
   .sticky[data-job] {
     --sheet: calc(46svh - 104px);
+  }
+}
+
+/* Phones held sideways: every panel uses the same column, behind him and clear of the back button. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .sticky {
+    --sheet: calc(100svh - 74px);
+    --sheet-tall: var(--sheet);
+    padding: 62px 47% 12px 84px;
+    align-content: center;
+    gap: 6px;
+  }
+
+  .sticky[data-job] {
+    /* The tag takes what its name needs, and the panel gets the rest. */
+    --sheet: 100%;
+    grid-template-rows: auto minmax(0, 1fr);
+    align-content: stretch;
+  }
+}
+
+/* The smallest sideways phones: a little more of the width goes to the card. */
+@media (max-width: 600px) and (max-height: 480px) and (orientation: landscape) {
+  .sticky {
+    padding-right: 43%;
+    padding-left: 78px;
   }
 }

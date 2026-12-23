@@ -213,7 +213,7 @@ article.root {
   justify-content: space-between;
   gap: 12px;
   padding: 10px 16px;
-  background: var(--trim);
+  background: var(--denim-deep);
   border-bottom: var(--line) solid var(--ink);
   color: var(--paper);
 }
@@ -292,9 +292,19 @@ article.root {
   transform: scaleX(clamp(0.04, var(--local, 0), 1));
 }
 
+/* Smaller windows: a narrower bubble, so it fits between the card and his face. */
+@media (max-width: 1100px) {
+  .bubble {
+    max-width: min(320px, calc(100vw - 32px));
+  }
+  .bio {
+    font-size: 1.2rem;
+  }
+}
+
 /* ---------- Phones: one bottom sheet, static bubble on top ---------- */
 
-@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+@media (max-width: 760px), (max-aspect-ratio: 9/10), (max-height: 480px) and (orientation: landscape) {
   article.root {
     align-self: end;
     display: flex;
@@ -302,7 +312,7 @@ article.root {
     align-items: stretch;
     gap: 12px;
     width: 100%;
-    max-height: 46svh;
+    max-height: var(--sheet, 46svh);
     overflow: hidden auto;
     overscroll-behavior: contain;
     pointer-events: auto;
@@ -358,10 +368,35 @@ article.root {
     translate: var(--bx) var(--by);
   }
 
-  @media (max-width: 760px), (max-aspect-ratio: 9/10) {
+  @media (max-width: 760px), (max-aspect-ratio: 9/10), (max-height: 480px) and (orientation: landscape) {
     .bubble,
     [data-visible='false'] > article.root .bubble {
       translate: none;
     }
+  }
+}
+
+/* Large monitors (see Journey.module.css). */
+@media (min-width: 1900px) and (min-height: 1000px) {
+  .card {
+    zoom: 1.2;
+  }
+  .bubble {
+    max-width: 500px;
+  }
+  .bio {
+    font-size: 1.7rem;
+  }
+}
+
+@media (min-width: 2400px) and (min-height: 1250px) {
+  .card {
+    zoom: 1.45;
+  }
+  .bubble {
+    max-width: 600px;
+  }
+  .bio {
+    font-size: 2.05rem;
   }
 }

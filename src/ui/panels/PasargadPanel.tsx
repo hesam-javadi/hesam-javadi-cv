@@ -1,5 +1,7 @@
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import { experienceById } from '../../data/resume'
+import { conductor, onFrame } from '../../world/conductor/conductor'
+import { zoneSegment } from '../../world/conductor/timeline'
 import s from './PasargadPanel.module.css'
 
 /** "June 2026" -> "2026-06" for a machine-readable <time>. */
@@ -8,11 +10,26 @@ const monthISO = (label: string) => {
   return Number.isNaN(d.getTime()) ? undefined : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 }
 
+/** Local progress at which Shaparak approves the registration in the world outside. */
+const APPROVED_AT = 14.7 / 26
+const { start, end } = zoneSegment('pasargad')
+
 /** Pasargad: a thermal payment receipt printed from a POS terminal slot. */
 export default function PasargadPanel() {
   const job = experienceById('pasargad')
   const items = job.highlights
-  const at = (i: number) => (items.length > 1 ? 0.12 + (i * 0.28) / (items.length - 1) : 0.12)
+  const stamp = useRef<HTMLSpanElement>(null)
+  // The stamp follows the walk itself; --local also fills up while he stands still.
+  useEffect(
+    () =>
+      onFrame(() => {
+        const landed = String((conductor.smooth - start) / (end - start) >= APPROVED_AT)
+        if (stamp.current && stamp.current.dataset.landed !== landed) stamp.current.dataset.landed = landed
+      }),
+    [],
+  )
+  // All lines print as he arrives: there is only just time to read them on the way.
+  const at = (i: number) => 0.03 + i * 0.03
 
   return (
     <article className={s.root} aria-labelledby="pasargad-title">
@@ -72,7 +89,7 @@ export default function PasargadPanel() {
 
             <div className={s.barcode} aria-hidden="true" />
 
-            <span className={s.stamp} aria-hidden="true">
+            <span ref={stamp} className={s.stamp} data-landed="false" aria-hidden="true">
               APPROVED
             </span>
           </div>

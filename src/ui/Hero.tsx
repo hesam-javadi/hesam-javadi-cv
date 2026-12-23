@@ -1,16 +1,18 @@
 import { useEffect, useRef } from 'react'
 import { resume } from '../data/resume'
-import { conductor, onFrame, onWorldEvent, startJourney } from '../world/conductor/conductor'
-import { useStarted } from '../world/conductor/hooks'
-import { segments, STRETCH_END } from '../world/conductor/timeline'
+import { conductor, onFrame, onWorldEvent, startJourney, teleportTo } from '../world/conductor/conductor'
+import { useStarted, useWaiting } from '../world/conductor/hooks'
+import { checkpoints, segments, STRETCH_END, zoneOrder, zones } from '../world/conductor/timeline'
 import ArrowIcon from './ArrowIcon'
 import { cssVars } from './cssVars'
+import { lastStop } from './lastStop'
 import s from './Hero.module.css'
 
 export default function Hero() {
   const rootRef = useRef<HTMLDivElement>(null)
   const startRef = useRef<HTMLButtonElement>(null)
   const started = useStarted()
+  const waiting = useWaiting()
 
   useEffect(() => {
     const el = rootRef.current
@@ -52,6 +54,13 @@ export default function Hero() {
     })
   }, [])
 
+  // The Start button leaves with the title; hand the focus on to the first area.
+  useEffect(() => {
+    if (!started) return
+    const at = document.activeElement
+    if (!at || at === document.body || rootRef.current?.contains(at)) document.getElementById('about')?.focus({ preventScroll: true })
+  }, [started])
+
   // Trying to walk on the title screen gives the Start button a little shake instead.
   useEffect(
     () =>
@@ -65,6 +74,10 @@ export default function Hero() {
     [],
   )
 
+  const goOn = () => {
+    if (lastStop) teleportTo(checkpoints[zoneOrder.indexOf(lastStop)])
+  }
+
   return (
     <section id="top" className={s.hero} aria-labelledby="hero-name">
       <div ref={rootRef} className={s.sticky} data-started={started}>
@@ -72,9 +85,9 @@ export default function Hero() {
           <p className={s.headline}>{resume.headline}</p>
           <div className={s.start} inert={started}>
             <div className={s.buttonWrap}>
-              <button ref={startRef} type="button" className={s.startButton} onClick={startJourney}>
-                <span>Start the journey</span>
-                <ArrowIcon dir={1} className={s.startArrow} />
+              <button ref={startRef} type="button" className={s.startButton} data-waiting={waiting} onClick={startJourney}>
+                <span>{waiting ? 'Getting ready' : 'Start the journey'}</span>
+                {waiting ? <span className={s.spinner} aria-hidden="true" /> : <ArrowIcon dir={1} className={s.startArrow} />}
               </button>
               {/* Shown while the reader scrolls before starting: scrolling only walks him once he has set off. */}
               <p className={s.callout} aria-hidden="true">
@@ -94,6 +107,11 @@ export default function Hero() {
                 </span>
               </p>
             </div>
+            {lastStop && (
+              <button type="button" className={s.resume} onClick={goOn}>
+                Continue from {zones[lastStop].hud}
+              </button>
+            )}
             <p className={s.how}>
               <span className={s.howKeys}>
                 Then hold{' '}
@@ -104,7 +122,7 @@ export default function Hero() {
                 <kbd className={s.kbd} aria-label="left arrow">
                   <ArrowIcon dir={-1} />
                 </kbd>{' '}
-                to walk back. Scrolling works too.
+                to walk back, or scroll. Stop anywhere to read.
               </span>
               <span className={s.howTouch}>
                 Then hold the{' '}
@@ -115,7 +133,7 @@ export default function Hero() {
                 <span className={s.pad} aria-label="back">
                   <ArrowIcon dir={-1} />
                 </span>{' '}
-                to walk back.
+                to walk back. Let go to read.
               </span>
             </p>
           </div>

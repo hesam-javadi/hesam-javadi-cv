@@ -3,12 +3,12 @@
   --kraft: #c89b6a;
   --kraft-dark: #b4864f;
   --orange: #ff8a1f;
-  --sheet: #1e8e5a;
+  --tick: #1e8e5a;
   --tape: rgba(240, 226, 196, 0.82);
 
   justify-self: start;
   align-self: start;
-  width: min(100%, 500px);
+  width: min(var(--card), 100%);
   /* He is framed on the other side of the screen, so the panel may use the full height. */
   max-height: 100%;
   overflow: hidden auto;
@@ -202,7 +202,7 @@
   top: -4px;
   width: 6px;
   height: 12px;
-  border: solid var(--sheet);
+  border: solid var(--tick);
   border-width: 0 3px 3px 0;
   opacity: var(--p);
   transform: rotate(45deg) scale(calc(0.4 + var(--p) * 0.6));
@@ -284,7 +284,7 @@
   flex: none;
 }
 
-@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+@media (max-width: 760px), (max-aspect-ratio: 9/10), (max-height: 480px) and (orientation: landscape) {
   .root {
     justify-self: stretch;
     align-self: end;

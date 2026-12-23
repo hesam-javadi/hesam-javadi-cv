@@ -1,5 +1,5 @@
 // Procedural pose clips. A pose is a flat record of joint channels (radians, plus a
-// hips height offset). Clips are pure functions of time/phase so they blend cleanly.
+// hips offset). Clips are pure functions of time/phase so they blend cleanly.
 //
 // Axis conventions (character faces +z):
 //   limb rotation about x: negative swings the limb forward, positive swings it back.
@@ -7,7 +7,7 @@
 //   arm raise sideways: left arm +z, right arm -z. Head pitch: +x looks down.
 
 export const CHANNELS = [
-  'hipsY', 'hipsRx', 'hipsRy', 'hipsRz',
+  'hipsX', 'hipsY', 'hipsRx', 'hipsRy', 'hipsRz',
   'spineRx', 'spineRy', 'spineRz',
   'chestRx', 'chestRy', 'chestRz',
   'neckRx', 'neckRy',
@@ -16,6 +16,8 @@ export const CHANNELS = [
   'shRx', 'shRy', 'shRz', 'elRx', 'elRy', 'hdRx', 'hdRz',
   'hipLx', 'hipLz', 'knLx', 'anLx',
   'hipRx', 'hipRz', 'knRx', 'anRx',
+  // how far the fingers curl (0 = straight, 1 = a fist), and the thumb folds in
+  'fgL', 'thL', 'fgR', 'thR',
 ] as const
 
 export type Channel = (typeof CHANNELS)[number]
@@ -50,53 +52,91 @@ const smooth = (t: number) => t * t * (3 - 2 * t)
 
 // ---------- base clips ----------
 
-export function idlePose(p: Pose, t: number) {
-  const breath = Math.sin(t * 1.7)
-  const shift = Math.sin(t * 0.55)
-  p.hipsY = breath * 0.004
-  p.hipsRz = shift * 0.025
-  p.spineRz = -shift * 0.015
-  p.spineRx = 0.02
-  p.chestRx = breath * 0.015
-  p.headRz = -shift * 0.02
-  p.shLz = 0.13 + breath * 0.012
-  p.shRz = -0.13 - breath * 0.012
-  p.shLx = 0.05
-  p.shRx = 0.05
-  p.elLx = -0.22
-  p.elRx = -0.22
-  p.hipLz = 0.035
-  p.hipRz = -0.035
-  p.knLx = 0.04 + Math.max(0, shift) * 0.05
-  p.knRx = 0.04 + Math.max(0, -shift) * 0.05
+/** Relaxed hands: fingers slightly curled. */
+function restHands(p: Pose) {
+  p.fgL = 0.3
+  p.fgR = 0.3
+  p.thL = 0.15
+  p.thR = 0.15
 }
 
-/** Walk/run cycle. `phase` advances with distance travelled so feet never slide. */
-export function walkPose(p: Pose, phase: number, intensity: number) {
-  const s = Math.sin(phase)
-  const c = Math.cos(phase)
-  const amp = 0.5 + intensity * 0.22
-  p.hipLx = -s * amp
-  p.hipRx = s * amp
-  p.knLx = 0.1 + (0.75 + intensity * 0.4) * Math.max(0, c)
-  p.knRx = 0.1 + (0.75 + intensity * 0.4) * Math.max(0, -c)
-  p.anLx = -(p.hipLx + p.knLx) * 0.45
-  p.anRx = -(p.hipRx + p.knRx) * 0.45
-  p.hipLz = 0.02
-  p.hipRz = -0.02
-  p.hipsY = -0.03 - intensity * 0.02 + Math.cos(phase * 2) * (0.025 + intensity * 0.015)
-  p.hipsRy = s * 0.12
-  p.hipsRz = -c * 0.03
-  p.spineRx = 0.06 + intensity * 0.12
-  p.chestRy = -s * (0.16 + intensity * 0.06)
-  p.headRx = -p.spineRx * 0.8
-  p.headRy = -p.chestRy * 0.5
-  p.shLx = s * (0.5 + intensity * 0.3)
-  p.shRx = -s * (0.5 + intensity * 0.3)
-  p.shLz = 0.1
-  p.shRz = -0.1
-  p.elLx = -0.42 - (0.25 + intensity * 0.6) * Math.max(0, -s)
-  p.elRx = -0.42 - (0.25 + intensity * 0.6) * Math.max(0, s)
+/** Standing: he breathes, and every few seconds moves his weight from one leg to the other. */
+export function idlePose(p: Pose, t: number) {
+  const breath = Math.sin(t * 1.55)
+  // rests on one leg, then the other, rather than swaying like a pendulum
+  const shift = Math.tanh(2.6 * Math.sin(t * 0.42 + 0.9)) * 0.85 + Math.sin(t * 0.9) * 0.08
+  const late = Math.tanh(2.6 * Math.sin(t * 0.42 + 0.65)) * 0.85
+  p.hipsX = shift * 0.026
+  p.hipsY = 0.004 + breath * 0.0015
+  p.hipsRz = shift * 0.045
+  p.hipsRy = shift * -0.04
+  p.spineRz = -late * 0.05
+  p.spineRx = 0.015
+  p.chestRz = -late * 0.02
+  p.chestRx = -0.02 - breath * 0.012
+  p.neckRx = 0.02 + breath * 0.006
+  p.headRz = late * 0.025
+  p.headRy = Math.sin(t * 0.31) * 0.04
+  p.shLz = 0.075 + breath * 0.008 + shift * 0.02
+  p.shRz = -0.075 - breath * 0.008 + shift * 0.02
+  p.shLx = 0.03 + late * 0.02
+  p.shRx = 0.03 - late * 0.02
+  p.shLy = 0.12
+  p.shRy = -0.12
+  p.elLx = -0.24 - breath * 0.012
+  p.elRx = -0.24 - breath * 0.012
+  p.hdLz = -0.05
+  p.hdRz = 0.05
+  restHands(p)
+}
+
+/**
+ * Upper body and pelvis of the walk; the legs follow the feet (see gait.ts). `phase` is 0..1 with
+ * his left heel landing at 0.
+ */
+export function walkPose(p: Pose, phase: number, stance: number, effort: number, run: number) {
+  const a = phase * Math.PI * 2
+  // the pelvis and arms are furthest round as the heel lands
+  const swing = Math.cos(a - 0.12)
+  const mid = (stance / 2) * Math.PI * 2
+  // highest over the standing leg when walking; lowest there when running
+  const bob = Math.cos(2 * (a - mid))
+  p.hipsY = (-0.044 - 0.026 * run) * effort - 0.004 + bob * (0.027 * (1 - run) - 0.034 * run) * effort
+  p.hipsX = Math.cos(a - mid) * 0.016 * (1 - run * 0.5)
+  p.hipsRy = -swing * 0.17 * effort
+  p.hipsRz = Math.cos(a - mid) * 0.045 * effort
+  p.hipsRx = 0.02 + 0.05 * run
+  p.spineRx = 0.07 * effort + 0.09 * run
+  p.spineRz = -p.hipsRz * 0.7
+  p.spineRy = swing * 0.12 * effort
+  p.chestRy = swing * (0.17 + 0.06 * run) * effort
+  p.chestRx = 0.01 - bob * 0.012 * effort
+  p.chestRz = -p.hipsRz * 0.4
+  // his gaze stays level and ahead whatever the body does
+  p.neckRy = -(p.hipsRy + p.spineRy + p.chestRy) * 0.5
+  p.headRy = p.neckRy
+  p.headRx = -(p.spineRx + p.chestRx + p.hipsRx) * 0.8
+  p.headRz = -(p.hipsRz + p.spineRz + p.chestRz) * 0.8
+  const arm = (0.52 + 0.25 * run) * effort
+  const fwdL = -swing
+  const fwdR = swing
+  // the left arm goes back as the left heel lands
+  p.shLx = 0.06 - fwdL * arm
+  p.shRx = 0.06 - fwdR * arm
+  p.shLz = 0.07 + 0.04 * run
+  p.shRz = -0.07 - 0.04 * run
+  p.shLy = 0.1
+  p.shRy = -0.1
+  // the forearm trails the upper arm a little
+  const lagL = Math.max(0, -Math.cos(a - 0.5))
+  const lagR = Math.max(0, Math.cos(a - 0.5))
+  p.elLx = -0.24 - 0.12 * effort - lagL * 0.42 * effort - 0.95 * run
+  p.elRx = -0.24 - 0.12 * effort - lagR * 0.42 * effort - 0.95 * run
+  p.hdLx = Math.cos(a - 0.9) * 0.12 * effort
+  p.hdRx = -Math.cos(a - 0.9) * 0.12 * effort
+  restHands(p)
+  p.fgL += 0.12 + 0.25 * run
+  p.fgR += 0.12 + 0.25 * run
 }
 
 /** In the air: takeoff push, tucked peak, legs reaching for the landing. */
@@ -119,22 +159,25 @@ export function airPose(p: Pose, arc: number, t: number) {
   p.elLx = -0.6
   p.elRx = -0.7
   p.headRx = -0.1 + down * 0.25
+  p.fgL = 0.15
+  p.fgR = 0.15
 }
 
-/** Absorbing a landing; `amount` is 0..1. */
+/**
+ * Absorbing a landing; `amount` is 0..1. The hips sink and the feet stay where they are, so the
+ * knees bend by themselves.
+ */
 export function landingDelta(amount: number): Partial<Pose> {
   return {
-    hipsY: -0.12 * amount,
-    hipLx: -0.45 * amount,
-    hipRx: -0.45 * amount,
-    knLx: 0.85 * amount,
-    knRx: 0.85 * amount,
-    anLx: -0.4 * amount,
-    anRx: -0.4 * amount,
-    spineRx: 0.3 * amount,
-    shLz: 0.5 * amount,
-    shRz: -0.5 * amount,
-    headRx: -0.15 * amount,
+    hipsY: -0.13 * amount,
+    hipsRx: 0.12 * amount,
+    spineRx: 0.2 * amount,
+    chestRx: 0.08 * amount,
+    shLz: 0.4 * amount,
+    shRz: -0.4 * amount,
+    elLx: -0.25 * amount,
+    elRx: -0.25 * amount,
+    headRx: -0.2 * amount,
   }
 }
 
@@ -152,6 +195,9 @@ export type SpecialPose =
   | 'sit'
   | 'flat'
   | 'reach'
+
+/** Special poses that stand on the ground: the feet stay planted and the legs bend to suit. */
+export const GROUNDED: ReadonlySet<SpecialPose> = new Set(['celebrate', 'crouch', 'reach', 'flat', 'wriggle'])
 
 export function specialPose(p: Pose, id: SpecialPose, t: number) {
   switch (id) {
@@ -227,7 +273,11 @@ export function specialPose(p: Pose, id: SpecialPose, t: number) {
     }
     case 'celebrate': {
       const b = Math.abs(Math.sin(t * 5))
-      p.hipsY = b * 0.06
+      p.hipsY = -0.045 + b * 0.05
+      p.fgL = 0.95
+      p.fgR = 0.95
+      p.thL = 0.8
+      p.thR = 0.8
       p.shLz = 2.55 + Math.sin(t * 10) * 0.12
       p.shRz = -2.55 - Math.sin(t * 10) * 0.12
       p.elLx = -0.2
@@ -238,7 +288,7 @@ export function specialPose(p: Pose, id: SpecialPose, t: number) {
       break
     }
     case 'crouch': {
-      p.hipsY = -0.18
+      p.hipsY = -0.27
       p.hipLx = -0.95
       p.hipRx = -0.95
       p.knLx = 1.6
@@ -283,7 +333,7 @@ export function specialPose(p: Pose, id: SpecialPose, t: number) {
       break
     }
     case 'sit': {
-      p.hipsY = -0.24
+      p.hipsY = -0.3
       p.hipLx = -1.5
       p.hipRx = -1.5
       p.knLx = 1.5
@@ -325,7 +375,7 @@ export function specialPose(p: Pose, id: SpecialPose, t: number) {
 
 // ---------- pointer reactions ----------
 
-export type ReactionId = 'hop' | 'wave' | 'giggle' | 'spin' | 'thumbsUp' | 'highfive' | 'annoyed' | 'footTap' | 'lookAround'
+export type ReactionId = 'hop' | 'wave' | 'giggle' | 'spin' | 'thumbsUp' | 'highfive' | 'annoyed' | 'footTap' | 'lookAround' | 'glasses' | 'stretch'
 
 export const reactionDuration: Record<ReactionId, number> = {
   hop: 0.55,
@@ -337,6 +387,8 @@ export const reactionDuration: Record<ReactionId, number> = {
   annoyed: 2.2,
   footTap: 2.4,
   lookAround: 2.6,
+  glasses: 1.9,
+  stretch: 2.8,
 }
 
 export interface ReactionFrame {
@@ -347,13 +399,23 @@ export interface ReactionFrame {
   yaw: number
   /** Squash on the body: <1 squashes, >1 stretches. */
   squash: number
+  /** 0..1 how far the toes of his right foot are lifted, heel down. */
+  tap: number
+  /** Channels this reaction takes over; anything else keeps moving underneath. */
+  over?: readonly Channel[]
 }
+
+const RIGHT_ARM: readonly Channel[] = ['shRx', 'shRy', 'shRz', 'elRx', 'elRy', 'hdRx', 'hdRz', 'fgR', 'thR']
+const LEFT_ARM: readonly Channel[] = ['shLx', 'shLy', 'shLz', 'elLx', 'elLy', 'hdLx', 'hdLz', 'fgL', 'thL']
+const BOTH_ARMS: readonly Channel[] = [...LEFT_ARM, ...RIGHT_ARM]
 
 export function reactionFrame(id: ReactionId, t: number, out: ReactionFrame) {
   out.pose = {}
   out.lift = 0
   out.yaw = 0
   out.squash = 1
+  out.tap = 0
+  out.over = undefined
   const d = reactionDuration[id]
   const k = clamp01(t / d)
   switch (id) {
@@ -365,47 +427,70 @@ export function reactionFrame(id: ReactionId, t: number, out: ReactionFrame) {
       break
     }
     case 'wave': {
-      const w = Math.sin(t * 11)
-      out.pose = { shRz: -2.55 - w * 0.18, shRx: -0.25, elRx: -0.35, hdRz: w * 0.3, headRz: 0.08, chestRz: -0.05 }
+      // Upper arm out to the side, forearm up, an open hand rocking from the elbow.
+      const w = Math.sin(t * 10.5) * Math.min(1, t / 0.3)
+      out.over = RIGHT_ARM
+      out.pose = { shRx: -1.2, shRy: -0.29 + w * 0.12, shRz: -1.1 - w * 0.06, elRx: -1.89, elRy: 0.43 + w * 0.16, hdRx: 0.09, hdRz: -0.18 + w * 0.26, fgR: 0.03, thR: -0.25, headRz: 0.09, chestRz: 0.05, spineRz: 0.02 }
       break
     }
     case 'giggle': {
-      const shake = Math.sin(t * 34) * (1 - k)
-      out.pose = { chestRz: shake * 0.05, spineRx: 0.25, shLx: -0.55, shRx: -0.55, elLx: -1.5, elRx: -1.5, shLz: 0.25, shRz: -0.25, headRx: -0.25 + shake * 0.05 }
-      out.squash = 1 + shake * 0.02
+      const shake = Math.sin(t * 30) * (1 - k)
+      out.over = BOTH_ARMS
+      out.pose = { chestRz: shake * 0.03, spineRx: 0.2, chestRx: 0.1 + shake * 0.02, shLx: -0.3, shRx: -0.3, elLx: -1.75, elRx: -1.75, shLy: -0.75, shRy: 0.75, shLz: 0.22, shRz: -0.22, fgL: 0.35, fgR: 0.35, headRx: -0.12 + shake * 0.05, hipsY: -0.015 + shake * 0.006 }
+      out.squash = 1 + shake * 0.008
       break
     }
     case 'spin': {
       out.yaw = smooth(k) * Math.PI * 2
       out.lift = Math.sin(k * Math.PI) * 0.18
-      out.pose = { shLz: 1.2 * Math.sin(k * Math.PI), shRz: -1.2 * Math.sin(k * Math.PI) }
+      const open = Math.sin(k * Math.PI)
+      out.pose = { shLz: 0.95 * open, shRz: -0.95 * open, elLx: -0.3 * open, elRx: -0.3 * open, knLx: 0.35 * open, knRx: 0.7 * open, hipRx: -0.35 * open }
       break
     }
     case 'thumbsUp': {
-      // A confident thumbs-up toward the viewer, with a little lean into it.
-      const up = Math.sin(clamp01(t / 0.35) * Math.PI * 0.5) * (1 - clamp01((t - 0.9) / 0.3))
-      out.pose = { shRx: -1.45 * up, shRz: 0.12 * up, elRx: -1.35 * up, hdRz: -0.2 * up, chestRy: 0.18 * up, spineRx: -0.05 * up, headRz: 0.08 * up }
-      out.lift = Math.sin(clamp01(t / 0.3) * Math.PI) * 0.06
+      // A fist with the thumb up, held out toward the viewer, with a small nod.
+      const nod = Math.sin(clamp01((t - 0.35) / 0.45) * Math.PI)
+      out.over = RIGHT_ARM
+      out.pose = { shRx: -0.75, shRz: -0.2, shRy: 0.12, elRx: -1.25, hdRx: 0.1, fgR: 1, thR: -0.9, chestRy: 0.12, headRz: 0.06, headRx: nod * 0.14 }
       break
     }
     case 'highfive': {
       const up = Math.sin(k * Math.PI)
-      out.lift = up * 0.12
-      out.pose = { shRx: -2.6 * up, shRz: -0.35 * up, elRx: -0.1, chestRy: -0.25 * up }
+      out.lift = Math.max(0, up - 0.3) * 0.14
+      out.over = RIGHT_ARM
+      out.pose = { shRx: -1.79, shRy: 0.54, shRz: -0.58, elRx: -1.18, elRy: 0.85, hdRx: 0.3, fgR: 0.02, thR: -0.3, chestRy: 0.12, knLx: 0.2 * up, knRx: 0.4 * up }
       break
     }
     case 'annoyed': {
-      const tap = Math.max(0, Math.sin(t * 9))
-      out.pose = { shLx: -0.75, shRx: -0.75, shLy: -0.5, shRy: 0.5, elLx: -2.0, elRx: -2.0, elLy: 0.6, elRy: -0.6, headRx: 0.12, hipRx: -0.15, anRx: -0.35 * tap }
+      // Arms folded, weight on one leg, toes tapping.
+      out.tap = Math.max(0, Math.sin(t * 9))
+      out.over = BOTH_ARMS
+      out.pose = { shRx: -0.47, shRy: 1.16, shRz: 0.07, elRx: -1.56, elRy: -0.42, hdRx: 0.06, hdRz: 0.6, shLx: -0.56, shLy: -1.19, shLz: 0.05, elLx: -1.6, elLy: 0.62, hdLx: 0.18, hdLz: -0.6, fgL: 0.2, fgR: 0.2, headRx: 0.1, headRz: 0.07, hipsX: 0.03, hipsRz: 0.05, spineRz: -0.05 }
       break
     }
     case 'footTap': {
-      const tap = Math.max(0, Math.sin(t * 10))
-      out.pose = { hipRx: -0.15, anRx: -0.4 * tap, shLz: 0.25, shRz: -0.25, elLx: -1.2, hdLx: 0.4, headRz: 0.06 }
+      // Hands on hips, tapping.
+      out.tap = Math.max(0, Math.sin(t * 9))
+      out.over = BOTH_ARMS
+      out.pose = { shRx: 0.92, shRy: 0.27, shRz: -0.56, elRx: -1.8, elRy: -0.3, hdRz: 0.11, shLx: 0.92, shLy: -0.27, shLz: 0.56, elLx: -1.8, elLy: 0.3, hdLz: -0.11, fgL: 0.25, fgR: 0.25, headRz: 0.05, hipsX: 0.028, hipsRz: 0.045, spineRz: -0.045 }
       break
     }
     case 'lookAround': {
-      out.pose = { headRy: Math.sin(t * 2.4) * 0.7, neckRy: Math.sin(t * 2.4) * 0.2, headRx: -0.05 }
+      const look = Math.sin(t * 2.4)
+      out.pose = { headRy: look * 0.5, neckRy: look * 0.2, chestRy: look * 0.12, headRx: -0.05 }
+      break
+    }
+    case 'glasses': {
+      // Pushes his glasses back up his nose with one finger.
+      const push = Math.sin(clamp01((t - 0.7) / 0.35) * Math.PI)
+      out.over = RIGHT_ARM
+      out.pose = { shRx: -1.61, shRy: 0.43, shRz: 0.04, elRx: -1.57 - push * 0.04, elRy: -1.51, hdRz: -0.09, fgR: 0.16, thR: 0.5, headRx: 0.12 - push * 0.09, neckRx: 0.04 }
+      break
+    }
+    case 'stretch': {
+      // Rolls his shoulders back and eases his neck to each side.
+      const roll = Math.sin(k * Math.PI)
+      out.pose = { chestRx: -0.12 * roll, spineRx: -0.05 * roll, shLx: 0.35 * roll, shRx: 0.35 * roll, shLz: 0.14 * roll, shRz: -0.14 * roll, elLx: -0.3 * roll, elRx: -0.3 * roll, headRz: Math.sin(k * Math.PI * 2) * 0.24, headRx: 0.05 * roll }
       break
     }
   }

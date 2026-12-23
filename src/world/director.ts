@@ -2,10 +2,13 @@
 // camera framing, every frame, as a pure function of the timeline plus a little memory
 // (walk distance and facing). Zones and props read `world` to sync their own animation.
 
-import { Color, Vector3 } from 'three'
+import { Color, MathUtils, Vector3 } from 'three'
 import { conductor } from './conductor/conductor'
-import { resolve, samplePath, zones, type ZoneSpec } from './conductor/timeline'
+import { panelScale, DOCKED, SIDEWAYS } from '../ui/layout'
+import { announce } from './announcer'
+import { FINISH, resolve, samplePath, zones, type ZoneSpec } from './conductor/timeline'
 import { driver } from './character/driver'
+import { sizeAt } from './character/growth'
 import { CHARACTER_HEIGHT, GAME_SCALE, HERO_SCALE, cameraTarget, fx, heroAnchor, makeFraming, type Framing } from './framing'
 import { choreographies } from './transitions'
 import { world } from './state'
@@ -36,13 +39,54 @@ const ctx: TransitionContext = {
   time: 0,
 }
 
-/**
- * Docked layout: the panel sits along the bottom and he is framed above it. Must match the
- * CSS breakpoint every panel uses: (max-width: 760px), (max-aspect-ratio: 9/10).
- */
-const docked = window.matchMedia('(max-width: 760px), (max-aspect-ratio: 9/10)')
+const docked = window.matchMedia(DOCKED)
+const sideways = window.matchMedia(SIDEWAYS)
+/** The panel is along the bottom and he is framed above it. */
 function isPortrait() {
-  return docked.matches
+  return docked.matches && !sideways.matches
+}
+
+/** Room a card takes on the left, gutter included (CSS px). */
+const CARD_ROOM = 490
+/** Room he needs behind him, in world units: half his width with his arms out. In Pasargad the card terminal floats after him. */
+const HIS_ROOM = 0.45
+const HIS_ROOM_WITH_TERMINAL = 1.35
+/** Air between him and the card (CSS px). */
+const AIR = 20
+/** About has two things behind him: a narrower card, then his speech bubble up to its tail. */
+const PLAYER_CARD_ROOM = 360
+const bubbleRoom = (vw: number) => (vw < 1100 ? 310 : 395)
+/** In a low window the bubble cannot stand above his head, so it sits this much further back. */
+const LOW = 680
+const BESIDE_HIS_HEAD = 80
+
+/** Which way he faces, 1 or -1, eased so that turning round slides the view instead of throwing it. */
+let heading = 1
+
+/**
+ * Where he stands across the screen. The card is on the left, behind him, and he stands just
+ * clear of it, so most of the screen shows the way ahead. Walking back he moves over to the right.
+ */
+function acrossScreen(zone: ZoneSpec) {
+  const back = (1 - heading) / 2
+  if (zone.camera.ndcX !== undefined) return isPortrait() ? 0 : zone.camera.ndcX
+  // The card is below him: he keeps a little to the side he comes from.
+  if (isPortrait()) return -0.3 * heading
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  // The view is centred on a point ahead of him, so he stands `lookAhead` further back than it.
+  const unit = vh / zone.camera.view
+  if (sideways.matches) {
+    // The card takes a share of the width there (Journey.module.css), and the terminal needs its place beside it.
+    const withTerminal = (2 * (vw * 0.55 + (HIS_ROOM_WITH_TERMINAL + zone.camera.lookAhead) * unit)) / vw - 1
+    return (zone.id === 'pasargad' ? Math.min(Math.max(withTerminal, 0.38), 0.5) : 0.3) + 0.2 * back
+  }
+  const room =
+    zone.id === 'about'
+      ? (PLAYER_CARD_ROOM + bubbleRoom(vw)) * panelScale() + (vh < LOW ? BESIDE_HIS_HEAD : 0)
+      : CARD_ROOM * panelScale() + AIR + (zone.id === 'pasargad' ? HIS_ROOM_WITH_TERMINAL : HIS_ROOM) * unit
+  const clear = (2 * (room + zone.camera.lookAhead * unit)) / vw - 1
+  return Math.min(Math.max(clear, -0.3) + 0.3 * back, 0.65)
 }
 
 export function heroFraming(out: Framing) {
@@ -51,7 +95,7 @@ export function heroFraming(out: Framing) {
   const vh = window.innerHeight
   out.focus.set(zone.origin[0], zone.origin[1], 0)
   // Phones and portrait tablets use the stacked name, so he takes a share of the height instead.
-  const desiredPx = vw < 760 || isPortrait() ? vh * 0.3 : Math.min(vh * 0.43, vw * 0.36)
+  const desiredPx = isPortrait() ? vh * 0.3 : Math.min(vh * 0.43, vw * 0.36)
   out.view = (CHARACTER_HEIGHT * HERO_SCALE * vh) / desiredPx
   if (heroAnchor.ready) {
     out.ndcX = (heroAnchor.x / vw) * 2 - 1
@@ -69,9 +113,9 @@ export function zoneFraming(zone: ZoneSpec, x: number, groundY: number, dir: 1 |
   if (zone.id === 'hero') return heroFraming(out)
   const c = zone.camera
   const portrait = isPortrait()
-  out.focus.set(x + c.lookAhead * dir, groundY + CHARACTER_HEIGHT * GAME_SCALE * 0.5, 0)
+  out.focus.set(Math.min(x + c.lookAhead * dir, zone.origin[0] + (c.holdAt ?? Infinity)), groundY + CHARACTER_HEIGHT * GAME_SCALE * 0.5, 0)
   out.view = portrait ? c.view * (c.portrait?.zoom ?? 1.35) : c.view
-  out.ndcX = portrait ? 0 : c.ndcX
+  out.ndcX = acrossScreen(zone)
   // Portrait: the panel docks over the bottom half, so he stands just above it with headroom
   // for his jump arcs below the HUD.
   out.ndcY = portrait ? (c.portrait?.ndcY ?? 0.28) : c.ndcY
@@ -100,6 +144,7 @@ function resetDriver() {
   // He follows the pointer only on the title screen; in the world his head stays with his body.
   driver.look = 0
   driver.snapYaw = false
+  driver.age = 1
   driver.stroll = false
   fx.speed = 0
   fx.dirX = 0
@@ -107,12 +152,18 @@ function resetDriver() {
   world.wing = 0
 }
 
+/** He grows up on the ruler bridge, between his school and his university. */
+const ageAt = (x: number) => smoothstep(Math.min(1, Math.max(0, (x - 8.3) / 2.4)))
+
 export function direct(dt: number) {
   world.time += dt
   ctx.time = world.time
   resetDriver()
   const { segment, local } = resolve(conductor.smooth)
   world.local = local
+  const facing = segment.kind === 'zone' && !conductor.reducedMotion ? world.dir : 1
+  heading = MathUtils.damp(heading, facing, 2.5, dt)
+  announce(segment, local)
 
   if (segment.kind === 'zone') {
     const zone = segment.zone
@@ -138,7 +189,8 @@ export function direct(dt: number) {
 
     const sample = samplePath(zone, local)
     driver.position.set(sample.x, sample.y, 0)
-    driver.scale = GAME_SCALE
+    driver.age = zone.id === 'education' ? ageAt(sample.x - zone.origin[0]) : 1
+    driver.scale = GAME_SCALE * sizeAt(driver.age)
     driver.stroll = true
     driver.arc = sample.arc
     driver.landing = sample.landing
@@ -170,9 +222,9 @@ export function direct(dt: number) {
     const walkingYaw = world.dir * (Math.PI / 2 - 0.42)
     const restingYaw = 0
     driver.yaw = stillFor > 0.35 && sample.arc < 0 ? restingYaw : walkingYaw
-    if (zone.restPose && local > 0.85 && stillFor > 0.6) {
+    if (zone.restPose && local > FINISH && stillFor > 0.4) {
       driver.special = zone.restPose
-      driver.specialWeight = Math.min(1, (stillFor - 0.6) * 2)
+      driver.specialWeight = Math.min(1, (stillFor - 0.4) * 3)
       driver.yaw = 0
       driver.expression = 'happy'
     }
@@ -207,5 +259,8 @@ export function direct(dt: number) {
   world.skyTop.copy(colorA.set(from.sky[0]).lerp(colorB.set(to.sky[0]), k))
   world.skyBottom.copy(colorA.set(from.sky[1]).lerp(colorB.set(to.sky[1]), k))
   choreographies[spec.id](local, ctx)
+  // He arrives at school as a boy; every other scene change is the adult's.
+  driver.age = to.id === 'education' && local >= 0.5 ? 0 : 1
+  driver.scale *= sizeAt(driver.age)
   prevX = driver.position.x
 }

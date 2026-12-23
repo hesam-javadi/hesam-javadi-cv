@@ -6,7 +6,7 @@
 
 import { Color, MeshToonMaterial, Vector4 } from 'three'
 import { BEARD, BEARD_SOFT, BROW, SKIN } from './outfits'
-import { toonRamp } from './toon'
+import { softEdges, softRamp } from './toon'
 import { BROW_X, BROW_Y_REL, EYE_X, EYE_Y_REL } from './face'
 
 const GLSL = /* glsl */ `
@@ -63,7 +63,8 @@ float cheekLine(float d) {
 // One eye, s = 1 for his left (+x), -1 for his right. st: x = how open, yz = pupil offset.
 // Returns its colour and coverage.
 vec4 eye(vec2 p, float s, vec4 st) {
-  vec2 q = vec2((p.x - s * ${EYE_X.toFixed(4)}) * s, p.y - ${EYE_Y_REL.toFixed(4)});
+  // st.w: how big his eyes are (a child's are bigger)
+  vec2 q = vec2((p.x - s * ${EYE_X.toFixed(4)}) * s, p.y - ${EYE_Y_REL.toFixed(4)}) / st.w;
   const float HW = 0.046;
   float r = clamp(q.x / HW, -1.0, 1.0);
   float base = max(1.0 - r * r, 0.0);
@@ -99,6 +100,7 @@ float brow(vec2 p, float s, vec4 st) {
   q.x *= s;
   float cy = 0.002 - 1.36 * (q.x - 0.012) * (q.x - 0.012) - 0.008 * smoothstep(0.04, 0.075, q.x);
   float th = 0.018 - 0.0075 * (1.0 - smoothstep(-0.067, -0.025, q.x));
+  th *= st.z;
   th *= max(1.0 - 0.6 * smoothstep(0.02, 0.07, q.x) - 0.4 * smoothstep(0.06, 0.075, q.x), 0.0);
   // rounded corners at the head; past the tail the distance stays negative, so nothing is drawn
   float e = clamp((q.y - cy) / max(th, 1e-3), -1.0, 1.0);
@@ -111,12 +113,12 @@ void paintFace(inout vec3 col) {
   float front = step(0.1, p.z);
   float deg = vSide * 180.0;
 
-  // beard: below the cheek line, all the way round to behind the jaw; sparser (lighter) in a band
+  // beard (it fades in as he grows up): below the cheek line, all the way round to behind the jaw; sparser (lighter) in a band
   // along its top edge on the cheeks, densest around the mouth, along the jaw and at the chin
   float edge = cheekLine(deg) - p.y;
   float beard = cover(edge);
   float soft = cover(0.042 - edge) * smoothstep(26.0, 34.0, deg);
-  col = mix(col, mix(uBeard, uBeardSoft, soft), beard);
+  col = mix(col, mix(uBeard, uBeardSoft, soft), beard * uBrowL.w);
 
   // lips: a thin upper lip under the moustache and a fuller lower lip
   float upper = ellipse(p.xy, vec2(0.0, -0.176), vec2(0.056, 0.0085));
@@ -137,10 +139,10 @@ void paintFace(inout vec3 col) {
 `
 
 export interface FaceState {
-  /** x: how open (1 = open), y/z: pupil offset. */
+  /** x: how open (1 = open), y/z: pupil offset, w: size. */
   eyeL: Vector4
   eyeR: Vector4
-  /** x: raise, y: tilt. */
+  /** x: raise, y: tilt, z: thickness; his left one also carries w: how far his beard has grown in. */
   browL: Vector4
   browR: Vector4
 }
@@ -148,10 +150,10 @@ export interface FaceState {
 /** A skin material with his face painted on, one per head so each can blink on its own. */
 export function createFaceMaterial(lip: string) {
   const state: FaceState = {
-    eyeL: new Vector4(1, 0, 0, 0),
-    eyeR: new Vector4(1, 0, 0, 0),
-    browL: new Vector4(0, 0, 0, 0),
-    browR: new Vector4(0, 0, 0, 0),
+    eyeL: new Vector4(1, 0, 0, 1),
+    eyeR: new Vector4(1, 0, 0, 1),
+    browL: new Vector4(0, 0, 1, 1),
+    browR: new Vector4(0, 0, 1, 0),
   }
   const uniforms = {
     uBeard: { value: new Color(BEARD) },
@@ -167,12 +169,13 @@ export function createFaceMaterial(lip: string) {
     uBrowL: { value: state.browL },
     uBrowR: { value: state.browR },
   }
-  const material = new MeshToonMaterial({ color: SKIN, gradientMap: toonRamp })
+  const material = new MeshToonMaterial({ color: SKIN, gradientMap: softRamp })
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float side;\nvarying vec3 vHead;\nvarying float vSide;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHead = position;\nvSide = side;')
+      .replace('#include <common>', '#include <common>\nattribute float side;\nattribute vec3 paint;\nvarying vec3 vHead;\nvarying float vSide;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHead = paint;\nvSide = side;')
+    softEdges(shader)
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${GLSL}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\npaintFace(diffuseColor.rgb);')

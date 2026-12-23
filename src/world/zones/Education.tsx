@@ -9,7 +9,7 @@ import { zones } from '../conductor/timeline'
 import { driver } from '../character/driver'
 import { OUTLINE } from '../character/toon'
 import { resume } from '../../data/resume'
-import { Block, Coin, Float, Label, Part, clamp01 } from './kit'
+import { Block, Coin, Float, Label, Part, progressOf, range, smooth } from './kit'
 import { useZoneFrame } from './slot'
 
 const ORIGIN = zones.education.origin
@@ -109,21 +109,22 @@ function RulerBridge({ x0, x1, y }: { x0: number; x1: number; y: number }) {
   )
 }
 
+/** The chalk lines keep clear of the middle of the board, where the university sign passes in front. */
 function Chalkboard() {
   return (
     <group position={[11.5, 2.4, -5]}>
       <Block size={[9, 3.6, 0.2]} radius={0.12} color="#8a6a4a" />
       <Block size={[8.5, 3.1, 0.06]} radius={0.06} color="#2f5d4c" position={[0, 0, 0.1]} outline={0} />
-      <Label position={[-2.4, 0.8, 0.15]} fontSize={0.42} color="#f3f6ef" outlineWidth={0}>
+      <Label position={[-2.4, 1.2, 0.15]} fontSize={0.42} color="#f3f6ef" outlineWidth={0}>
         a² + b² = c²
       </Label>
-      <Label position={[2.0, 0.9, 0.15]} fontSize={0.38} color="#f3f6ef" outlineWidth={0}>
+      <Label position={[2.0, 1.22, 0.15]} fontSize={0.38} color="#f3f6ef" outlineWidth={0}>
         O(n log n)
       </Label>
       <Label position={[-1.6, -0.6, 0.15]} fontSize={0.36} color="#ffe9a8" outlineWidth={0}>
         f(x) = 2x + 1
       </Label>
-      <Label position={[2.4, -0.5, 0.15]} fontSize={0.36} color="#f3f6ef" outlineWidth={0}>
+      <Label position={[2.4, -0.62, 0.15]} fontSize={0.36} color="#f3f6ef" outlineWidth={0}>
         if (ready) ship()
       </Label>
       <Block size={[1.2, 0.1, 0.25]} radius={0.03} color="#8a6a4a" position={[0, -1.68, 0.18]} />
@@ -143,7 +144,7 @@ function Pennant({ x, title, subtitle, color }: { x: number; title: string; subt
       <Part color="#8a6a4a" position={[0, 1.6, 0]} outline={OUTLINE.small}>
         <cylinderGeometry args={[0.05, 0.06, 3.2, 8]} />
       </Part>
-      <group ref={flag} position={[0.05, 2.75, 0]}>
+      <group ref={flag} position={[0.05, 2.68, 0]}>
         <Block size={[2.6, 0.82, 0.05]} radius={0.06} color={color} position={[1.3, 0, 0]} />
         <Label position={[1.3, 0.12, 0.05]} fontSize={0.22} maxWidth={2.4} textAlign="center">
           {title}
@@ -156,20 +157,31 @@ function Pennant({ x, title, subtitle, color }: { x: number; title: string; subt
   )
 }
 
-/** The graduation cap: always a little ahead of him, because the degree is still expected. */
+/** Just over his head, and low enough to clear the menu on phones. */
+const CAP_Y = 2.2
+
+/** The graduation cap: waits past the university's sign, then floats along just above his head, because the degree is still expected. */
 function GraduationCap({ year }: { year: string }) {
   const ref = useRef<Group>(null)
-  const homeX = 19.6
+  const homeX = 16.7
   useZoneFrame((state) => {
     const g = ref.current
     if (!g) return
-    const near = clamp01((driver.position.x - (ORIGIN[0] + homeX - 3.5)) / 3)
-    g.position.x = homeX + near * 1.4
-    g.position.y = 2.6 + near * 0.8 + Math.sin(state.clock.elapsedTime * 1.6) * 0.12
+    const x = driver.position.x - ORIGIN[0]
+    g.position.x = Math.max(homeX, x + 0.35)
+    // It hops up with him as he leaves, so he never goes through it.
+    const lift = x > homeX - 1 ? Math.max(0, driver.position.y - ORIGIN[1]) : 0
+    // The degree stays with the school: on the flight the cap shrinks away.
+    const size = 1 - smooth(range(progressOf('paperPlane'), 0.3, 0.5))
+    // Hidden once gone: its ink keeps its width at any size and would stay as a dot.
+    g.visible = size > 0.02
+    if (!g.visible) return
+    g.scale.setScalar(size)
+    g.position.y = CAP_Y + lift + Math.sin(state.clock.elapsedTime * 1.6) * 0.06
     g.rotation.y = Math.sin(state.clock.elapsedTime * 0.8) * 0.4
   })
   return (
-    <group ref={ref} position={[homeX, 2.6, -0.2]}>
+    <group ref={ref} position={[homeX, CAP_Y, -0.2]}>
       <Block size={[1.2, 0.08, 1.2]} radius={0.02} color="#1c1f26" rotation={[0.15, 0.6, 0]} />
       <Part color="#1c1f26" position={[0, -0.2, 0]} outline={OUTLINE.small}>
         <cylinderGeometry args={[0.38, 0.42, 0.34, 18]} />
@@ -177,7 +189,7 @@ function GraduationCap({ year }: { year: string }) {
       <Part color={PENCIL} position={[0.42, -0.25, 0.3]} outline={OUTLINE.small}>
         <cylinderGeometry args={[0.02, 0.02, 0.5, 6]} />
       </Part>
-      <group position={[0, 0.55, 0]}>
+      <group position={[0, 0.42, 0]}>
         <Block size={[0.9, 0.34, 0.05]} radius={0.14} color={PENCIL} />
         <Label ink position={[0, 0, 0.04]} fontSize={0.18}>
           {year}
@@ -192,8 +204,8 @@ function FloatingSymbols() {
     () => [
       { t: '+', x: 1, y: 3.6, z: -3, c: BALLPOINT },
       { t: '=', x: 7, y: 4.4, z: -3.5, c: MARGIN },
-      { t: 'x²', x: 14, y: 4.0, z: -3, c: BALLPOINT },
-      { t: '%', x: 20.5, y: 4.6, z: -3.5, c: '#1e8e5a' },
+      { t: 'x²', x: 11.2, y: 4.05, z: -3, c: BALLPOINT },
+      { t: '%', x: 18, y: 4.6, z: -3.5, c: '#1e8e5a' },
       { t: '{ }', x: 4, y: 5.2, z: -6, c: '#7c5cff' },
     ],
     [],
@@ -222,13 +234,13 @@ export default function Education() {
       <BookStack x={6.8} top={1.4} />
       <BookStack x={7.9} top={2.1} />
       <RulerBridge x0={8} x1={11} y={2.1} />
-      <Block size={[1.2, 0.55, 0.7]} radius={0.12} color={ERASER} position={[14.2, 0.27, -1.0]} rotation={[0, 0.3, 0]} />
+      <Block size={[1.2, 0.55, 0.7]} radius={0.12} color={ERASER} position={[16.6, 0.27, -1.0]} rotation={[0, 0.3, 0]} />
       <Chalkboard />
       <Pennant x={1.2} title={sampad.shortName} subtitle={`${sampad.degree}, ${sampad.start.split(' ')[1]} – ${sampad.end.split(' ')[1]}`} color={MARGIN} />
-      <Pennant x={15.4} title={khu.shortName} subtitle={`${khu.degree}, ${khu.start.split(' ')[1]} – ${expectedYear}`} color={BALLPOINT} />
+      <Pennant x={12.6} title={khu.shortName} subtitle={`${khu.degree}, ${khu.start.split(' ')[1]} – ${expectedYear}`} color={BALLPOINT} />
       <GraduationCap year={expectedYear} />
       <FloatingSymbols />
-      {[2.6, 5.6, 6.8, 9.5, 13.5, 17.5].map((x, i) => (
+      {[2.6, 5.6, 6.8, 9.5, 13.5, 16].map((x, i) => (
         <Coin key={x} x={x} y={[0.8, 1.7, 2.4, 2.9, 0.8, 0.8][i]} star />
       ))}
     </group>

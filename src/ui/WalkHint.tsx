@@ -2,16 +2,19 @@ import { useEffect, useRef } from 'react'
 import { conductor, onFrame } from '../world/conductor/conductor'
 import { resolve, zoneSegment } from '../world/conductor/timeline'
 import { screenFeet, screenHead } from '../world/shared'
+import { currentAction } from '../world/actions'
+import { DOCKED, SIDEWAYS } from './layout'
 import ArrowIcon from './ArrowIcon'
 import s from './WalkHint.module.css'
 
-/** No walking tips on the last stop: there is nowhere left to walk. */
-const LAST_STOP = zoneSegment('contact').start
+/** No walking tips by the flag at the last stop: there is nowhere left to walk. */
+const finale = zoneSegment('contact')
+const LAST_STOP = finale.start + (finale.end - finale.start) * 0.6
 
 /** Seconds of walking while the hint is up before it steps aside. */
 const LEARNED_AFTER = 2.4
 /** Seconds standing still before it comes back. */
-const RETURN_AFTER = 9
+const RETURN_AFTER = 5
 
 /**
  * Keyboard hint for mouse-and-keyboard readers: two keycaps on the ground under his feet
@@ -32,7 +35,8 @@ export default function WalkHint() {
     let last = performance.now()
     let lastInput = ''
     // Portrait docks the panel right under his feet, so there the hint floats above his head.
-    const portrait = window.matchMedia('(max-width: 760px), (max-aspect-ratio: 9/10)')
+    const portrait = window.matchMedia(DOCKED)
+    const sideways = window.matchMedia(SIDEWAYS)
     const size = { w: el.offsetWidth, h: el.offsetHeight }
     const ro = new ResizeObserver(() => {
       size.w = el.offsetWidth
@@ -64,13 +68,14 @@ export default function WalkHint() {
         conductor.started &&
         !conductor.touch &&
         !conductor.traveling &&
+        !currentAction() &&
         conductor.snap.phase === 'none' &&
         inZone &&
         screenFeet.visible &&
         document.body.dataset.plain !== 'true'
 
       if (!eligible) setShown(false)
-      else if (!everShown) setShown(true)
+      else if (!everShown && conductor.smooth < LAST_STOP) setShown(true)
       else if (shown) {
         if (moving) walked += dt
         if (walked > LEARNED_AFTER) setShown(false)
@@ -85,7 +90,7 @@ export default function WalkHint() {
       const vw = window.innerWidth
       const vh = window.innerHeight
       const x = Math.min(Math.max(screenFeet.x, size.w / 2 + 12), vw - size.w / 2 - 12)
-      const y = portrait.matches
+      const y = portrait.matches && !sideways.matches
         ? Math.max(screenHead.y - size.h - 10, 84)
         : Math.min(screenFeet.y + 18, vh - size.h - 12)
       el.style.translate = `${(x - size.w / 2).toFixed(1)}px ${y.toFixed(1)}px`
@@ -107,8 +112,8 @@ export default function WalkHint() {
         </span>
       </span>
       <span className={s.text}>
-        <strong>Hold to walk</strong>
-        <span>or scroll</span>
+        <strong>Hold to walk, or scroll</strong>
+        <span>Let go any time to read</span>
       </span>
     </div>
   )

@@ -1,14 +1,14 @@
 /* Pasargad: a thermal receipt hanging out of a POS printer slot. */
 .root {
-  --navy: #15324f;
-  --mint: #3fd0a6;
-  --gold: #f2c14e;
+  --navy: #22304a;
+  --mint: #25c48a;
+  --gold: #ffb02e;
   --receipt: #fffdf7;
   --tooth: 7px;
 
-  justify-self: end;
+  justify-self: start;
   align-self: start;
-  width: min(420px, 100%);
+  width: min(var(--card), 100%);
   /* Stay in the open sky above the world on desktop. */
   /* He is framed on the other side of the screen, so the panel may use the full height. */
   max-height: 100%;
@@ -231,8 +231,10 @@
     );
 }
 
-/* The rubber stamp thumps down after the receipt finishes printing. */
+/* The rubber stamp thumps down when the registration is approved (data-landed). */
 .stamp {
+  --p: 0;
+  transition: --p 0.3s var(--ease-out);
   position: absolute;
   right: 18px;
   bottom: 30px;
@@ -247,29 +249,15 @@
   letter-spacing: 0.04em;
   line-height: 1;
   pointer-events: none;
-  opacity: 0;
-  transform: rotate(-14deg) scale(1.4);
+  opacity: var(--p);
+  transform: rotate(calc(-22deg + var(--p) * 8deg)) scale(calc(1.4 - var(--p) * 0.4));
 }
 
-[data-visible='true'] > .root .stamp {
-  animation: thump 0.42s var(--ease-out) 0.95s both;
+.stamp[data-landed='true'] {
+  --p: 1;
 }
 
-@keyframes thump {
-  0% {
-    opacity: 0;
-    transform: rotate(-22deg) scale(1.4);
-  }
-  60% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 1;
-    transform: rotate(-14deg) scale(1);
-  }
-}
-
-@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+@media (max-width: 760px), (max-aspect-ratio: 9/10), (max-height: 480px) and (orientation: landscape) {
   .root {
     justify-self: stretch;
     align-self: end;
@@ -318,11 +306,49 @@
 
   .stamp {
     transform: rotate(-14deg);
-    transition: opacity 0.3s ease;
+  }
+}
+
+/* Short phones leave the receipt little height: spend it on the lines, not on the printer. */
+@media (max-width: 760px) and (max-height: 700px) {
+  .slot {
+    height: 16px;
   }
 
-  [data-visible='true'] > .root .stamp {
-    animation: none;
-    opacity: 1;
+  .slit {
+    bottom: 5px;
+    width: calc(100% - 32px);
+  }
+
+  .led,
+  .qty,
+  .rule,
+  .totals,
+  .stamp {
+    display: none;
+  }
+
+  .window {
+    margin-top: -5px;
+    padding-bottom: 6px;
+  }
+
+  .strip {
+    width: calc(100% - 16px);
+  }
+
+  .paper {
+    --tooth: 5px;
+    padding: 12px 12px 11px;
+    font-size: 0.72rem;
+    line-height: 1.3;
+  }
+
+  .items {
+    gap: 5px;
+  }
+
+  .item {
+    grid-template-columns: 1fr;
   }
 }

@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Matrix4, Quaternion, Vector3, type InstancedMesh, type MeshBasicMaterial } from 'three'
+import { conductor } from '../conductor/conductor'
 import { cameraTarget, fx } from '../framing'
 
 const COUNT = 28
@@ -29,7 +30,7 @@ export default function SpeedLines() {
   useFrame((state, delta) => {
     const mesh = ref.current
     if (!mesh) return
-    level.current += (fx.speed - level.current) * Math.min(1, delta * 8)
+    level.current += ((conductor.reducedMotion ? 0 : fx.speed) - level.current) * Math.min(1, delta * 8)
     const mat = mesh.material as MeshBasicMaterial
     mat.opacity = level.current * 0.32
     mesh.visible = level.current > 0.02

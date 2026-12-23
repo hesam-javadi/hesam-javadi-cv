@@ -4,7 +4,7 @@ Hesam Javadi's resume, built as a 3D journey. A hand-modeled, cel-shaded version
 stands on his name; press "Start the journey" and he stretches toward the bottom of the page,
 then shrinks and falls into a side-scrolling world. Each job has its own zone, outfit and
 transition. Hold → to walk and ← to walk back (scrolling and swiping do the same; touch screens
-get on-screen buttons). He always walks at the same speed and stops the moment you let go. He
+get on-screen buttons). A and D walk too, and ↑ or W hops. Space uses whatever is in reach, or makes him hop. He always walks at the same speed and stops as soon as you let go. He
 reacts to your pointer and your clicks.
 
 React 19, Vite 8, TypeScript, React Three Fiber, drei. Deployed to GitHub Pages from `main`.
@@ -44,6 +44,9 @@ npm run resume:pdf  # writes public/assets/Hesam Javadi Resume.pdf
 | Conductor | `src/world/conductor/conductor.ts` | Arrow keys, wheel, swipes and on-screen buttons to fixed-speed progress; Start; teleports |
 | Director | `src/world/director.ts` | Turns progress into the character's performance and the camera framing each frame |
 | Character | `src/world/character/` | Procedural model, outfits and accessories, pose clips, face, pointer reactions |
+| Events | `src/world/events.ts`, `announcer.ts` | Everything that happens, announced once, for sound and effects |
+| Actions | `src/world/actions.ts`, `src/ui/ActionButton.tsx` | One optional button (Space, or on screen) for using things; areas register what they offer |
+| Visit | `src/world/visit.ts` | What the visitor did on this trip, kept in the page only |
 | Zones | `src/world/zones/` | One world per resume section |
 | Transitions | `src/world/transitions/` | One choreography and its set pieces per zone change |
 | DOM panels | `src/ui/panels/` | One themed panel per zone; see `PANELS.md` for the contract |

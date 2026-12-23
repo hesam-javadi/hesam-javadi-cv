@@ -3,9 +3,9 @@
   inset: 0 0 auto;
   z-index: 20;
   display: grid;
-  grid-template-columns: auto auto 1fr auto;
+  grid-template-columns: auto auto auto 1fr auto;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
   padding: 18px var(--gutter);
   pointer-events: none;
   --hud-ink: var(--ink);
@@ -14,6 +14,11 @@
 
 .hud > * {
   pointer-events: auto;
+}
+
+/* The open areas list lies over the walk buttons, so every row can be tapped. */
+.hud:has(.areas[aria-expanded='true']) {
+  z-index: 30;
 }
 
 /* The engine room is the one dark zone; the HUD inverts with it. */
@@ -46,12 +51,20 @@
   position: relative;
   overflow: hidden;
   height: 1.3em;
-  min-width: 3.2ch;
+  min-width: calc(3.2ch + 20px);
   font-family: var(--font-display);
   font-weight: 700;
   font-size: var(--step-1);
   font-variant-numeric: tabular-nums;
+  padding: 0 10px;
+  border-radius: 999px;
+  /* Its own backing, so it stays readable over dark scenery. */
+  background: var(--hud-paper);
   color: var(--hud-ink);
+}
+
+.year[data-empty='true'] {
+  background: none;
 }
 
 .yearValue {
@@ -64,7 +77,7 @@
 
 .yearOut {
   position: absolute;
-  inset: 0;
+  inset: 0 10px;
   animation: year-out 0.3s var(--ease-out) both;
 }
 
@@ -101,7 +114,18 @@
 }
 
 .map {
+  grid-column: 4;
   justify-self: center;
+}
+
+.actions {
+  grid-column: 5;
+}
+
+.areas,
+.home,
+.progress {
+  display: none;
 }
 
 .map ol {
@@ -190,6 +214,27 @@
   display: none;
 }
 
+/* Laptops: shorter action labels and a tighter map, so the year, the coins and every area
+   name have room. */
+@media (max-width: 1400px) {
+  .map ol {
+    gap: 0;
+  }
+  .map button {
+    gap: 5px;
+    padding: 6px 9px;
+  }
+  .action {
+    padding: 9px 13px;
+  }
+  .long {
+    display: none;
+  }
+  .short {
+    display: inline;
+  }
+}
+
 /* Medium screens: only the current stop keeps its label; the others show theirs as a tooltip
    on hover or keyboard focus, and stay in the accessibility tree as the button's name. */
 @media (max-width: 1100px) {
@@ -212,8 +257,8 @@
       opacity 0.15s var(--ease-out),
       translate 0.15s var(--ease-out);
   }
-  .map button:hover .label,
-  .map button:focus-visible .label {
+  .map button:not([data-state='current']):hover .label,
+  .map button:not([data-state='current']):focus-visible .label {
     opacity: 1;
     translate: -50% 0;
   }
@@ -238,26 +283,158 @@
   }
 }
 
-/* Phones: the map is dropped; the on-screen buttons are the way through. */
-@media (max-width: 760px) {
+/* Phones, and touch screens too narrow for the full map (their dots cannot show a name on
+   hover): one button names the area and opens the list. */
+@media (max-width: 760px), (max-width: 1100px) and (pointer: coarse) {
   .hud {
     grid-template-columns: auto auto 1fr;
-    gap: 10px;
-    padding: 12px 16px;
+    gap: 8px;
+    padding: 12px 12px 12px 16px;
   }
-  .map {
+  .year {
     display: none;
   }
+  .progress {
+    display: block;
+    position: absolute;
+    inset: 0 0 auto;
+    height: 5px;
+    background: color-mix(in srgb, var(--hud-ink) 14%, transparent);
+  }
+  .progress > span {
+    display: block;
+    height: 100%;
+    background: var(--sun);
+    box-shadow: 0 1.5px 0 var(--hud-ink);
+    transform-origin: 0 50%;
+    scale: 0 1;
+  }
+  .areas {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 0 12px;
+    border: var(--line) solid var(--hud-ink);
+    border-radius: 999px;
+    background: var(--hud-paper);
+    color: var(--hud-ink);
+    font-size: var(--step--1);
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .chevron {
+    width: 8px;
+    height: 8px;
+    border: solid currentColor;
+    border-width: 0 2.5px 2.5px 0;
+    rotate: 45deg;
+    translate: 0 -2px;
+    transition: rotate 0.2s var(--ease-out);
+  }
+  .areas[aria-expanded='true'] .chevron {
+    rotate: 225deg;
+    translate: 0 2px;
+  }
+  .map {
+    grid-column: auto;
+    position: absolute;
+    top: calc(100% - 4px);
+    left: 16px;
+    display: none;
+  }
+  .map[data-open='true'] {
+    display: block;
+  }
+  .map ol {
+    display: grid;
+    gap: 2px;
+    max-height: calc(100svh - 84px);
+    padding: 8px;
+    border-radius: var(--radius-m);
+    box-shadow: 0 4px 0 var(--hud-ink);
+    overflow-y: auto;
+  }
+  .map button {
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 18px 6px 12px;
+    font-size: var(--step-0);
+  }
+  .map button .label,
+  .map button:not([data-state='current']) .label {
+    position: static;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+    opacity: 1;
+    translate: none;
+  }
+  /* The coins hang under the top row, where there is room. */
+  .hud > p {
+    position: absolute;
+    top: 64px;
+    left: 20px;
+  }
+  .map[data-open='true'] {
+    z-index: 1;
+  }
   .actions {
+    grid-column: 3;
     justify-self: end;
+    gap: 6px;
   }
   .action {
-    padding: 8px 12px;
+    padding: 8px 11px;
   }
   .long {
     display: none;
   }
   .short {
     display: inline;
+  }
+}
+
+/* Small phones: the areas list starts with "Start", which stands in for the HJ button. */
+@media (max-width: 380px) {
+  .hud {
+    grid-template-columns: auto 1fr;
+    gap: 6px;
+    padding: 12px 10px;
+  }
+  .mark {
+    display: none;
+  }
+  .home {
+    display: block;
+  }
+  .areas {
+    padding: 0 10px;
+  }
+  .map {
+    left: 10px;
+  }
+  .actions {
+    grid-column: 2;
+    gap: 5px;
+  }
+  .action {
+    padding: 8px 9px;
+  }
+}
+
+/* Large monitors: grow with the cards (see Journey.module.css). */
+@media (min-width: 1900px) and (min-height: 1000px) {
+  .hud {
+    zoom: 1.2;
+  }
+}
+
+@media (min-width: 2400px) and (min-height: 1250px) {
+  .hud {
+    zoom: 1.45;
   }
 }

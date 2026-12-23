@@ -15,6 +15,8 @@ export interface CharacterDriver {
   /** Snap yaw instead of damping (after teleports hidden by transitions). */
   snapYaw: boolean
   scale: number
+  /** How grown up he is: 0 = the schoolboy, 1 = today. */
+  age: number
   /** Body squash: <1 squashes, >1 stretches (volume preserving). */
   squash: number
   /** 0..1, flattens the body like a card. */
@@ -48,6 +50,7 @@ export const driver: CharacterDriver = {
   yaw: 0,
   snapYaw: true,
   scale: 1,
+  age: 1,
   squash: 1,
   flatten: 0,
   legStretch: 1,

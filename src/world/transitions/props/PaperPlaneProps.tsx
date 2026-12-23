@@ -126,7 +126,9 @@ function FoldingPage() {
     g.visible = t > 0 && fold < 1
     g.position.set(PAPER_PLANE.launchX + 0.8, PAPER_PLANE.floorY + 0.05 + rise * 0.6, 0)
     g.rotation.set(-Math.PI / 2 + rise * 1.2, fold * 3, 0)
-    g.scale.set(lerp(1, 0.05, fold), 1, lerp(1, 0.4, fold))
+    // It grows out of the notebook floor instead of appearing on it.
+    const grown = Math.max(0.001, smooth(range(t, 0, 0.05)))
+    g.scale.set(grown * lerp(1, 0.05, fold), grown, lerp(1, 0.4, fold))
   })
   return (
     <group ref={ref} visible={false}>

@@ -48,9 +48,10 @@ function Printer() {
   useZoneFrame(() => {
     const t = progressOf('monitorPrint')
     if (!sheet.current) return
-    const k = smooth(range(t, 0.42, 0.56))
-    sheet.current.position.z = 0.2 + k * 0.6
-    sheet.current.visible = t > 0.4 && t < 0.99
+    // Out of the slot, and back into it while the page still hides the printer.
+    const k = smooth(range(t, 0.42, 0.56)) * (1 - smooth(range(t, 0.72, 0.86)))
+    sheet.current.position.z = 0.1 + k * 0.7
+    sheet.current.visible = k > 0
   })
   return (
     <group position={[MONITOR_PRINT.printerX, MONITOR_PRINT.floorY, -1.0]}>
@@ -78,9 +79,12 @@ function Page() {
     if (!g || !page.current) return
     const grow = smooth(range(t, 0.44, 0.56))
     const flip = smooth(range(t, 0.7, 0.9))
-    g.visible = t > 0.44 && flip < 0.999
-    page.current.scale.set(1, Math.max(0.001, grow), 1)
-    page.current.position.y = (h / 2) * grow
+    // Once turned, it folds down into the floor the way it grew up.
+    const tall = grow * (1 - smooth(range(t, 0.86, 0.98)))
+    g.visible = tall > 0.01
+    // Narrows over the last bit, so no long line of ink is left lying on the floor.
+    page.current.scale.set(Math.max(0.001, smooth(range(tall, 0, 0.15))), Math.max(0.001, tall), 1)
+    page.current.position.y = (h / 2) * tall
     g.rotation.y = -flip * Math.PI
   })
   return (

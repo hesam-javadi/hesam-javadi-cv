@@ -1,6 +1,6 @@
 /* Academy: a page torn from a spiral notebook. */
 .root {
-  --sheet: #fffefa;
+  --paper-page: #fffefa;
   --ballpoint: #2d4fbf;
   --margin-red: #e5534b;
   --pencil: #ffd34d;
@@ -8,13 +8,15 @@
   --rule: 28px;
   --tilt: 0.8deg;
 
-  justify-self: end;
+  justify-self: start;
   align-self: start;
-  width: min(480px, 100%);
+  width: min(var(--card), 100%);
   /* He is framed on the other side of the screen, so the panel may use the full height. */
   max-height: 100%;
   box-sizing: border-box;
   display: grid;
+  /* The page shrinks to this height and scrolls inside it, instead of growing past it. */
+  grid-template-rows: minmax(0, 1fr);
   transform: rotate(var(--tilt));
   transform-origin: 30% 0;
 
@@ -29,7 +31,7 @@
 [data-visible='false'] > .root {
   opacity: 0;
   visibility: hidden;
-  transform: translate(48px, -18px) rotate(4deg);
+  transform: translate(-48px, -18px) rotate(-4deg);
   transition:
     opacity 0.35s var(--ease-out),
     transform 0.45s var(--ease-out),
@@ -70,7 +72,7 @@
   overscroll-behavior: contain;
   padding: 18px 22px 22px 66px;
   color: var(--ink);
-  background-color: var(--sheet);
+  background-color: var(--paper-page);
   background-image:
     linear-gradient(to right, transparent 50px, var(--margin-red) 50px, var(--margin-red) 52px, transparent 52px),
     repeating-linear-gradient(
@@ -204,13 +206,13 @@
   stroke-linejoin: round;
 }
 
-@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+@media (max-width: 760px), (max-aspect-ratio: 9/10), (max-height: 480px) and (orientation: landscape) {
   .root {
     --tilt: 0deg;
     justify-self: stretch;
     align-self: end;
     width: 100%;
-    max-height: 46svh;
+    max-height: var(--sheet, 46svh);
   }
 
   .page {
