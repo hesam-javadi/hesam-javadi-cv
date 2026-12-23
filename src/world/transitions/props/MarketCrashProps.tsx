@@ -47,8 +47,12 @@ function CrashBox() {
     const { boxX, boxEndX, floorY } = MARKET_CRASH
     if (box.current) {
       box.current.position.set(lerp(boxX, boxEndX, ride), floorY + 0.58, 0)
-      box.current.scale.setScalar(burst > 0 ? 1 + burst * 0.15 : 1)
-      box.current.visible = burst < 1
+      // A small swell as it bursts, then it shrinks down onto the belt behind him.
+      const gone = smooth(range(t, 0.91, 1))
+      const size = (1 + smooth(range(burst, 0, 0.4)) * 0.15) * (1 - gone)
+      box.current.position.y -= gone * 0.5
+      box.current.scale.setScalar(Math.max(size, 0.001))
+      box.current.visible = size > 0.02
     }
     // Flaps: open, closed while riding, blown open again on the burst.
     const open = burst > 0 ? Math.min(1.3, burst * 1.6) : 1 - close
