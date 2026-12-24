@@ -41,7 +41,7 @@ export const structuredData = {
       givenName: resume.firstName,
       familyName: resume.lastName,
       url: site,
-      description: identity.en,
+      description: identity,
       jobTitle: ['Software Engineer', 'Backend Developer'],
       worksFor: { '@type': 'Organization', name: resume.experiences[0].company },
       address: { '@type': 'PostalAddress', addressLocality: 'Tehran', addressCountry: 'IR' },
@@ -57,9 +57,8 @@ const jobHtml = (job: Experience) => `
 ${list(job.responsibilities.map(esc))}${job.links ? list(job.links.map((l) => link(l.url, l.text))) : ''}`
 
 export const resumeHtml = () => `<div class="static-resume">
-<h1>${esc(resume.name)} (<span lang="fa" dir="rtl">${esc(resume.nameFa)}</span>)</h1>
-<p>${esc(identity.en)}</p>
-<p lang="fa" dir="rtl">${esc(identity.fa)}</p>
+<h1>${esc(resume.name)}</h1>
+<p>${esc(identity)}</p>
 ${list([
   link(`mailto:${contact.email}`, contact.email),
   link(contact.linkedin, 'LinkedIn'),
