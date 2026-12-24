@@ -178,7 +178,12 @@ export default function AboutPanel() {
 
       <section ref={cardRef} className={s.card} aria-label="Player card">
         <header className={s.band}>
-          <p className={s.name}>{resume.name}</p>
+          <p className={s.name}>
+            {resume.name}{' '}
+            <span className={s.nameFa} lang="fa" dir="rtl">
+              {resume.nameFa}
+            </span>
+          </p>
           <p className={s.level}>Player 1</p>
         </header>
         <dl className={s.stats}>

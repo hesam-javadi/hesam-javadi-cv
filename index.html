@@ -5,21 +5,41 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Hesam Javadi | Backend Developer</title>
+    <title>Hesam Javadi (حسام جوادی) | Software Engineer &amp; .NET Backend Developer</title>
     <meta
       name="description"
-      content="Hesam Javadi, backend developer (C#, ASP.NET Core) building payment systems at Pasargad Electronic Payment. Walk through his resume as an interactive 3D journey."
+      content="Hesam Javadi (حسام جوادی) is a Software Engineer specializing in C#, .NET, ASP.NET Core, backend development and software architecture."
     />
     <meta name="theme-color" content="#f7f8fa" />
     <link rel="canonical" href="https://www.hesamjavadi.ir/" />
     <meta property="og:type" content="profile" />
-    <meta property="og:title" content="Hesam Javadi | Backend Developer" />
+    <meta property="profile:first_name" content="Hesam" />
+    <meta property="profile:last_name" content="Javadi" />
+    <meta property="og:site_name" content="Hesam Javadi" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Hesam Javadi (حسام جوادی) | Software Engineer &amp; .NET Backend Developer" />
     <meta
       property="og:description"
-      content="Backend developer building payment systems at Pasargad. Walk through the resume as a 3D platformer."
+      content="Software engineer specializing in C#, .NET and ASP.NET Core. Walk through the resume as a 3D platformer."
     />
+    <meta property="og:image" content="https://www.hesamjavadi.ir/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The title screen of Hesam Javadi's 3D resume: a cartoon Hesam standing on his name" />
     <meta property="og:url" content="https://www.hesamjavadi.ir/" />
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!--structured-data-->
+    <script>
+      // The resume below is for readers without scripts. Everyone else gets the app, so it stays
+      // out of sight while the app loads, and comes back if the app cannot load.
+      document.documentElement.classList.add('app')
+      addEventListener('error', (e) => e.target.type === 'module' && document.documentElement.classList.remove('app'), true)
+    </script>
+    <style>
+      .app .static-resume { display: none; }
+      .static-resume { max-width: 60rem; margin: 0 auto; padding: 24px; font: 17px/1.6 system-ui, sans-serif; }
+    </style>
     <!-- Hotjar Tracking Code for Hesam Resume -->
 <script>
     (function(h,o,t,j,a,r){
@@ -40,13 +60,7 @@
 </script>
   </head>
   <body>
-    <div id="root"></div>
-    <noscript>
-      <p style="font-family: system-ui, sans-serif; padding: 24px">
-        This site needs JavaScript for the interactive journey.
-        <a href="/assets/Hesam%20Javadi%20Resume.pdf">Download Hesam Javadi's resume (PDF)</a>.
-      </p>
-    </noscript>
+    <div id="root"><!--static-resume--></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
