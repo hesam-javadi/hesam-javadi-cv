@@ -44,6 +44,9 @@ export default function PlainResume({ onClose, notice }: { onClose?: (byKeyboard
           <h1 id={headingId} ref={headingRef} tabIndex={-1} className={styles.name}>
             {resume.name}
           </h1>
+          <p className={styles.nameFa} lang="fa" dir="rtl">
+            {resume.nameFa}
+          </p>
           <p className={styles.role}>
             <span>{resume.title}</span>, <span>{resume.location}</span>
           </p>
@@ -80,6 +83,9 @@ export default function PlainResume({ onClose, notice }: { onClose?: (byKeyboard
             Summary
           </h2>
           <p className={styles.summary}>{resume.summary}</p>
+          <p className={styles.identityFa} lang="fa" dir="rtl">
+            {resume.identity.fa}
+          </p>
         </section>
 
         <section className={styles.section} aria-labelledby={`${headingId}-experience`}>

@@ -80,7 +80,7 @@ def build(resume: dict, base: float, path: Path) -> int:
         c["phone"],
         f'<link href="{c["linkedin"]}">{c["linkedin"].replace("https://www.", "")}</link>',
         f'<link href="{c["github"]}">{c["github"].replace("https://", "")}</link>',
-        f'<link href="{c["website"]}">{c["website"].replace("https://", "")}</link>',
+        f'<link href="{c["website"]}">{c["website"].replace("https://www.", "").rstrip("/")}</link>',
     ]
 
     story = [

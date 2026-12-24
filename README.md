@@ -50,6 +50,7 @@ npm run resume:pdf  # writes public/assets/Hesam Javadi Resume.pdf
 | Zones | `src/world/zones/` | One world per resume section |
 | Transitions | `src/world/transitions/` | One choreography and its set pieces per zone change |
 | DOM panels | `src/ui/panels/` | One themed panel per zone; see `PANELS.md` for the contract |
+| Search engines | `index.html`, `scripts/static-html.ts`, `public/robots.txt`, `public/sitemap.xml` | Title and share tags; the resume text and Schema.org data written into the page at build time |
 | Plain resume | `src/ui/PlainResume.tsx` | Accessible fallback for reduced motion, no WebGL, or `#resume` |
 
 Visitors who prefer reduced motion, or whose browser lacks WebGL, start on the plain resume.

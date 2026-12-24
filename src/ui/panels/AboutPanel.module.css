@@ -225,7 +225,14 @@ article.root {
   font-weight: 700;
 }
 
+.nameFa {
+  font-family: Vazirmatn, 'Segoe UI', Tahoma, 'Noto Sans Arabic', system-ui, sans-serif;
+  font-size: 0.95em;
+  white-space: nowrap;
+}
+
 .level {
+  flex: none;
   margin: 0;
   font-family: var(--font-hand);
   font-size: var(--step-1);

@@ -37,6 +37,8 @@ export const resume = {
   name: 'Hesam Javadi',
   firstName: 'Hesam',
   lastName: 'Javadi',
+  /** The same name in Persian. */
+  nameFa: 'حسام جوادی',
   title: 'Backend Developer',
   headline: 'Backend developer building payment systems at Pasargad.',
   location: 'Tehran, Iran',
@@ -46,13 +48,19 @@ export const resume = {
     email: 'hesamjavadi.023@gmail.com',
     linkedin: 'https://www.linkedin.com/in/hesam-javadi',
     github: 'https://github.com/hesam-javadi',
-    website: 'https://hesamjavadi.ir',
+    website: 'https://www.hesamjavadi.ir/',
   },
   cvUrl: '/assets/Hesam Javadi Resume.pdf',
   summary:
     'I am a software developer specializing in backend development and have four years of relevant experience. My primary motivation in my career is building, executing, and succeeding with software. I am a motivated learner, confident in quickly acquiring any skills needed for my field. I enjoy working in teams, learning from others in my field or related areas, and growing alongside them. I am passionate about collaborating with my teammates and supporting them, even in small ways, to drive projects forward more efficiently. Learning opportunities in a work environment are significant, and I believe in continuously staying up-to-date.',
   shortBio:
     'I build the backend: APIs, databases, workflows and the integrations between them. Mostly C# and ASP.NET Core, currently on payments.',
+  /** Who this is, in one line per language: the plain resume and the page's own HTML show both.
+   *  The left-to-right mark keeps the # after the C inside Persian text. */
+  identity: {
+    en: 'Hesam Javadi is a software engineer and .NET backend developer in Tehran, working with C# and ASP.NET Core.',
+    fa: 'حسام جوادی، برنامه‌نویس و توسعه‌دهنده بک‌اند دات‌نت در تهران، متخصص C#\u200e و ASP.NET Core.',
+  },
   experiences: [
     {
       id: 'pasargad',
